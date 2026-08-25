@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>豎排截圖生成器</title>
+<script src="html-to-image.js"></script>
+<style>
+@font-face {
+  font-family: 'CustomFont';
+  src: url('caoshu.ttf') format('truetype');
+  font-display: block;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  overflow-x: hidden;
+}
+
+body {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: #e5e5e5;
+  font-size: 13px;
+}
+
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px;
+  max-width: 100%;
+}
+
+.controls {
+  background: #fff;
+  padding: 12px;
+  width: 100%;
+  order: -1;
+}
+
+.stage {
+  background: #fff;
+  padding: 12px;
+  width: 100%;
+}
+
+.stage h3 {
+  font-size: 12px;
+  margin-bottom: 6px;
+  color: #333;
+  font-weight: normal;
+}
+
+.preview-wrap {
+  overflow: auto;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  min-height: 240px;
+  background: #f0f0f0;
+  padding: 8px;
+}
+
+.render-box {
+  font-family: "CustomFont", "Songti SC", serif;
+  font-size: var(--font-size, 84px);
+  line-height: var(--line-height, 1.0);
+  letter-spacing: var(--letter-spacing, 1px);
+  color: var(--text-color, #1a1a1a);
+  background: var(--bg-color, #F5F0E1);
+  padding: 1em;
+  width: var(--box-width, 900px);
+  height: var(--box-height, 1200px);
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  -webkit-writing-mode: vertical-rl;
+  -webkit-text-orientation: mixed;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+  overflow: hidden;
+}
+
+label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 12px;
+  color: #333;
+}
+
+input, textarea, select {
+  display: block;
+  width: 100%;
+  margin-top: 2px;
+  padding: 5px 6px;
+  font-size: 12px;
+  border: 1px solid #bbb;
+  background: #fff;
+}
+
+textarea {
+  resize: vertical;
+}
+
+button {
+  padding: 6px 8px;
+  font-size: 12px;
+  border: 1px solid #bbb;
+  background: #fff;
+  color: #333;
+  cursor: pointer;
+}
+
+button:disabled {
+  background: #ddd;
+  color: #888;
+  cursor: not-allowed;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+}
+
+.row label {
+  flex: 1;
+}
+
+.preset-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 3px;
+  margin-bottom: 6px;
+}
+
+.preset-btn {
+  width: auto;
+  flex: 1 1 auto;
+  min-width: 44px;
+  padding: 4px 6px;
+  font-size: 11px;
+}
+
+.preset-btn.active {
+  background: #222;
+  color: #fff;
+  border-color: #222;
+}
+
+.color-btn {
+  width: 26px;
+  height: 26px;
+  min-width: 26px;
+  padding: 0;
+  border: 1px solid #bbb;
+}
+
+.color-btn.active {
+  outline: 2px solid #222;
+  outline-offset: 1px;
+}
+
+.primary-btn {
+  background: #222;
+  color: #fff;
+  border-color: #222;
+  width: 100%;
+  margin-top: 10px;
+  padding: 8px;
+}
+
+.primary-btn:disabled {
+  background: #888;
+  border-color: #888;
+}
+
+.action-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.action-row button {
+  flex: 1;
+  background: #fff;
+  color: #333;
+  border: 1px solid #bbb;
+}
+
+.action-row button:disabled {
+  background: #ddd;
+  color: #888;
+}
+
+.font-status {
+  font-size: 11px;
+  color: #555;
+  margin-bottom: 8px;
+}
+
+.font-loader {
+  margin-top: 4px;
+  height: 3px;
+  background: #ddd;
+  overflow: hidden;
+}
+
+.font-loader-bar {
+  height: 100%;
+  width: 30%;
+  background: #222;
+  animation: font-load 1.2s infinite ease-in-out;
+}
+
+@keyframes font-load {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(350%); }
+}
+
+.font-error { color: #a00; }
+
+.warning {
+  font-size: 12px;
+  color: #c00;
+  margin-top: 6px;
+  padding: 5px;
+  background: #fee;
+  border: 1px solid #fcc;
+}
+
+.status-msg {
+  font-size: 11px;
+  color: #666;
+  margin-top: 6px;
+}
+
+.section-title {
+  font-size: 11px;
+  color: #666;
+  margin: 10px 0 3px;
+  padding-bottom: 2px;
+  border-bottom: 1px solid #ddd;
+}
+
+@media (min-width: 721px) {
+  .container {
+    flex-direction: row;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+  .controls {
+    flex: 0 0 280px;
+    order: 0;
+  }
+  .stage {
+    flex: 1 1 360px;
+  }
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="controls">
+    <div class="font-status" id="fontStatus">
+      字體加載中...
+      <div class="font-loader"><div class="font-loader-bar"></div></div>
+    </div>
+
+    <label>文字內容
+      <textarea id="textInput" rows="4">春眠不覺曉，處處聞啼鳥。夜來風雨聲，花落知多少。
+Hello, world! 這是 mixed 排版 test 2026。
+Don't panic；數字 3.14 與 words 同行，標點、格式皆自然。
+（括號）「引號」《書名》— 旋轉後仍成直排韻律。</textarea>
+    </label>
+
+    <div class="section-title">圖像尺寸</div>
+    <div class="preset-group" id="sizePresets"></div>
+    <div class="row">
+      <label>寬<input type="number" id="widthInput" value="900" min="200" max="2400"></label>
+      <label>高<input type="number" id="heightInput" value="1200" min="200" max="3600"></label>
+    </div>
+
+    <div class="section-title">清晰度</div>
+    <div class="preset-group" id="scalePresets"></div>
+    <label>倍率<input type="number" id="scaleInput" value="2" min="1" max="4" step="0.5"></label>
+
+    <div class="section-title">字體大小</div>
+    <div class="preset-group" id="fontSizePresets"></div>
+    <label>大小(px)<input type="number" id="fontSizeInput" value="84" min="12" max="200"></label>
+
+    <div class="section-title">行間距（列內字距）</div>
+    <div class="preset-group" id="lineHeightPresets"></div>
+    <label>倍率<input type="number" id="lineHeightInput" value="1.0" min="1" max="4" step="0.1"></label>
+
+    <div class="section-title">字間距（列間距離）</div>
+    <div class="preset-group" id="letterSpacingPresets"></div>
+    <label>距離(px)<input type="number" id="letterSpacingInput" value="1" min="0" max="100"></label>
+
+    <div class="section-title">背景主題</div>
+    <div class="preset-group" id="bgColorPresets"></div>
+    <label>自定義顏色<input type="color" id="bgColorInput" value="#F5F0E1"></label>
+
+    <button id="renderBtn" class="primary-btn" disabled>生成預覽</button>
+
+    <div class="action-row">
+      <button id="downloadBtn" disabled>下載圖片</button>
+      <button id="copyBtn" disabled>複製圖片</button>
+    </div>
+    <div class="status-msg" id="statusMsg"></div>
+  </div>
+
+  <div class="stage">
+    <h3>預覽</h3>
+    <div class="preview-wrap">
+      <div class="render-box" id="renderBox"></div>
+    </div>
+    <div id="warningBox"></div>
+  </div>
+</div>
+
+<script>
+const fontStatus = document.getElementById('fontStatus');
+const textInput = document.getElementById('textInput');
+const widthInput = document.getElementById('widthInput');
+const heightInput = document.getElementById('heightInput');
+const scaleInput = document.getElementById('scaleInput');
+const fontSizeInput = document.getElementById('fontSizeInput');
+const lineHeightInput = document.getElementById('lineHeightInput');
+const letterSpacingInput = document.getElementById('letterSpacingInput');
+const bgColorInput = document.getElementById('bgColorInput');
+const renderBtn = document.getElementById('renderBtn');
+const downloadBtn = document.getElementById('downloadBtn');
+const copyBtn = document.getElementById('copyBtn');
+const renderBox = document.getElementById('renderBox');
+const warningBox = document.getElementById('warningBox');
+const statusMsg = document.getElementById('statusMsg');
+
+const sizePresets = [
+  { label: '1:1', w: 1080, h: 1080 },
+  { label: '4:3', w: 1080, h: 810 },
+  { label: '3:4', w: 900, h: 1200 },
+  { label: '9:16', w: 1080, h: 1920 },
+  { label: 'A4豎', w: 794, h: 1123 }
+];
+const scalePresets = [1, 1.5, 2, 3, 4];
+const fontSizePresets = [48, 64, 72, 84, 96, 120];
+const lineHeightPresets = [1.0, 1.2, 1.5, 1.8, 2.0];
+const letterSpacingPresets = [0, 1, 2, 4, 8];
+const bgColorPresets = [
+  { name: '護眼暖黃', value: '#F5F0E1', text: '#1a1a1a' },
+  { name: '白紙', value: '#FFFFFF', text: '#1a1a1a' },
+  { name: '米黃', value: '#FAF8F3', text: '#1a1a1a' },
+  { name: '黑板', value: '#1A1A1A', text: '#f0f0f0' }
+];
+
+function createPresetButtons(container, presets, clickHandler, isColor) {
+  container.innerHTML = '';
+  presets.forEach(p => {
+    const btn = document.createElement('button');
+    btn.className = isColor ? 'color-btn preset-btn' : 'preset-btn';
+    btn.type = 'button';
+    if (isColor) {
+      btn.title = p.name;
+      btn.style.backgroundColor = p.value;
+      btn.dataset.value = p.value;
+      btn.dataset.text = p.text;
+    } else {
+      btn.textContent = typeof p === 'object' ? p.label : p;
+      btn.dataset.value = typeof p === 'object' ? JSON.stringify(p) : p;
+    }
+    btn.addEventListener('click', () => {
+      clickHandler(btn, p);
+      updateActiveState(container, btn);
+    });
+    container.appendChild(btn);
+  });
+}
+
+function updateActiveState(container, activeBtn) {
+  Array.from(container.children).forEach(b => b.classList.remove('active'));
+  activeBtn.classList.add('active');
+}
+
+function setSizePreset(btn, preset) {
+  widthInput.value = preset.w;
+  heightInput.value = preset.h;
+}
+
+function setScalePreset(btn, value) {
+  scaleInput.value = value;
+}
+
+function setFontSizePreset(btn, value) {
+  fontSizeInput.value = value;
+}
+
+function setLineHeightPreset(btn, value) {
+  lineHeightInput.value = value;
+}
+
+function setLetterSpacingPreset(btn, value) {
+  letterSpacingInput.value = value;
+}
+
+function setBgColorPreset(btn, preset) {
+  bgColorInput.value = preset.value;
+}
+
+function getContrastText(bgColor) {
+  const hex = bgColor.replace('#', '');
+  const r = parseInt(hex.substr(0, 2), 16) || 0;
+  const g = parseInt(hex.substr(2, 2), 16) || 0;
+  const b = parseInt(hex.substr(4, 2), 16) || 0;
+  const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+  return brightness < 128 ? '#f0f0f0' : '#1a1a1a';
+}
+
+function setStatus(msg, isError) {
+  statusMsg.textContent = msg;
+  statusMsg.style.color = isError ? '#a00' : '#666';
+}
+
+function checkOverflow() {
+  warningBox.innerHTML = '';
+  const isOverflow = renderBox.scrollWidth > renderBox.clientWidth + 1 ||
+                     renderBox.scrollHeight > renderBox.clientHeight + 1;
+  if (isOverflow) {
+    warningBox.innerHTML = '<div class="warning">提示：文字超出圖像尺寸，部分內容未顯示。請增大尺寸或縮小字體。</div>';
+  }
+}
+
+function updateRenderBox() {
+  const width = parseInt(widthInput.value, 10) || 900;
+  const height = parseInt(heightInput.value, 10) || 1200;
+  const fontSize = parseInt(fontSizeInput.value, 10) || 84;
+  const lineHeight = parseFloat(lineHeightInput.value) || 1.0;
+  const letterSpacing = parseInt(letterSpacingInput.value, 10) || 1;
+  const bgColor = bgColorInput.value || '#F5F0E1';
+  const textColor = getContrastText(bgColor);
+
+  renderBox.style.setProperty('--box-width', width + 'px');
+  renderBox.style.setProperty('--box-height', height + 'px');
+  renderBox.style.setProperty('--font-size', fontSize + 'px');
+  renderBox.style.setProperty('--line-height', lineHeight);
+  renderBox.style.setProperty('--letter-spacing', letterSpacing + 'px');
+  renderBox.style.setProperty('--bg-color', bgColor);
+  renderBox.style.setProperty('--text-color', textColor);
+  renderBox.textContent = textInput.value;
+
+  downloadBtn.disabled = false;
+  copyBtn.disabled = false;
+  setStatus('');
+
+  requestAnimationFrame(() => {
+    requestAnimationFrame(checkOverflow);
+  });
+}
+
+function dataUrlToBlob(dataUrl) {
+  return fetch(dataUrl).then(res => res.blob());
+}
+
+function formatTimestamp() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  const h = String(now.getHours()).padStart(2, '0');
+  const min = String(now.getMinutes()).padStart(2, '0');
+  const s = String(now.getSeconds()).padStart(2, '0');
+  return y + m + d + '-' + h + min + s;
+}
+
+function generateImage() {
+  const bgColor = bgColorInput.value || '#F5F0E1';
+  const scale = parseFloat(scaleInput.value) || 2;
+  setStatus('正在生成圖片...');
+  downloadBtn.disabled = true;
+  copyBtn.disabled = true;
+
+  return htmlToImage.toPng(renderBox, {
+    pixelRatio: scale,
+    backgroundColor: bgColor,
+    cacheBust: true
+  }).then(dataUrl => {
+    downloadBtn.disabled = false;
+    copyBtn.disabled = false;
+    setStatus('');
+    return dataUrl;
+  }).catch(err => {
+    downloadBtn.disabled = false;
+    copyBtn.disabled = false;
+    setStatus('生成失敗：' + (err.message || err), true);
+    throw err;
+  });
+}
+
+function downloadImage() {
+  generateImage().then(dataUrl => {
+    const filename = 'vertical-text-' + formatTimestamp() + '.png';
+    const link = document.createElement('a');
+    link.href = dataUrl;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  });
+}
+
+function copyImage() {
+  if (!navigator.clipboard || typeof ClipboardItem === 'undefined') {
+    setStatus('當前瀏覽器不支持複製圖片到剪貼板', true);
+    return;
+  }
+
+  generateImage().then(dataUrl => {
+    return dataUrlToBlob(dataUrl).then(blob => {
+      return navigator.clipboard.write([
+        new ClipboardItem({ 'image/png': blob })
+      ]);
+    });
+  }).then(() => {
+    setStatus('已複製到剪貼板');
+  }).catch(err => {
+    setStatus('複製失敗：' + (err.message || err), true);
+  });
+}
+
+// 初始化預設按鈕
+createPresetButtons(document.getElementById('sizePresets'), sizePresets, setSizePreset, false);
+createPresetButtons(document.getElementById('scalePresets'), scalePresets, setScalePreset, false);
+createPresetButtons(document.getElementById('fontSizePresets'), fontSizePresets, setFontSizePreset, false);
+createPresetButtons(document.getElementById('lineHeightPresets'), lineHeightPresets, setLineHeightPreset, false);
+createPresetButtons(document.getElementById('letterSpacingPresets'), letterSpacingPresets, setLetterSpacingPreset, false);
+createPresetButtons(document.getElementById('bgColorPresets'), bgColorPresets, setBgColorPreset, true);
+
+bgColorInput.addEventListener('input', () => {
+  document.querySelectorAll('#bgColorPresets .color-btn').forEach(b => b.classList.remove('active'));
+});
+
+function loadFontAndInit() {
+  document.fonts.load('24px CustomFont').then(() => {
+    fontStatus.innerHTML = '字體已加載';
+    renderBtn.disabled = false;
+    updateRenderBox();
+  }).catch(err => {
+    const msg = (err && err.message) ? err.message : String(err);
+    fontStatus.innerHTML = '<span class="font-error">字體加載失敗：' + msg + '，已改用系統字體。</span>';
+    renderBtn.disabled = false;
+    updateRenderBox();
+  });
+}
+
+loadFontAndInit();
+
+renderBtn.addEventListener('click', updateRenderBox);
+downloadBtn.addEventListener('click', downloadImage);
+copyBtn.addEventListener('click', copyImage);
+</script>
+</body>
+</html>
