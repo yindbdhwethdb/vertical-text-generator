@@ -173,7 +173,7 @@ input[type="checkbox"][switch] { width: 2rem; height: 1.5rem; accent-color: var(
 .row { display: flex; gap: .7rem; }
 .row > * { flex: 1; min-width: 0; }
 .slider-row { display: grid; grid-template-columns: 1fr 5.6rem; gap: .7rem; align-items: center; }
-.preset-group { display: flex; flex-wrap: wrap; gap: .45rem; }
+.preset-group { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.9rem, 1fr)); gap: .45rem; }
 .preset-btn {
   flex: 1 1 auto; min-height: var(--target); min-width: var(--target);
   padding: .45rem .7rem; border-radius: 999px;
@@ -182,7 +182,7 @@ input[type="checkbox"][switch] { width: 2rem; height: 1.5rem; accent-color: var(
 .preset-btn:hover { background: var(--surface-2); }
 .preset-btn[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 700; }
 .swatch-btn {
-  flex: 1 1 4.6rem; min-height: var(--target);
+  min-height: var(--target);
   display: inline-flex; align-items: center; gap: .45rem; justify-content: center;
   padding: .4rem .55rem; border-radius: 999px;
   border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: .9rem;
@@ -231,8 +231,6 @@ input[type="checkbox"][switch] { width: 2rem; height: 1.5rem; accent-color: var(
 .suggest { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
 .warning[hidden], .suggest[hidden] { display: none; }
 .warning .mini-btn, .suggest .mini-btn { border-color: currentColor; background: transparent; color: inherit; font-weight: 700; }
-.zoom-group { display: inline-flex; gap: .35rem; }
-.zoom-group .preset-btn { flex: none; min-height: 2.75rem; padding: .3rem .75rem; }
 .actionbar {
   position: fixed; z-index: 40; left: 0; right: 0; bottom: 0;
   display: flex; gap: .55rem; flex-wrap: wrap; justify-content: center;
@@ -286,11 +284,6 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
       <span class="status" id="statusMsg" aria-live="polite"></span>
       <span class="spacer"></span>
       <button class="preset-btn drawer-btn" id="drawerBtn" type="button" aria-expanded="false" aria-controls="controlsDrawer">⚙ 設定</button>
-      <div class="zoom-group" role="group" aria-label="預覽縮放">
-        <button class="preset-btn" type="button" data-zoom="fit" aria-pressed="true">適應螢幕</button>
-        <button class="preset-btn" type="button" data-zoom="1" aria-pressed="false">100%</button>
-        <button class="preset-btn" type="button" data-zoom="1.5" aria-pressed="false">150%</button>
-      </div>
     </div>
     <div class="preview-scroll" id="previewScroll">
       <div class="fit-box" id="fitBox"><div class="render-box" id="renderBox" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-multiline="true" aria-label="圖像文字，可直接編輯" title="點這裡直接編輯文字；雙擊自動填滿；Alt+滾輪調整字體大小"></div></div>
@@ -317,7 +310,7 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
           <textarea id="textInput" rows="5" placeholder="在這裡輸入要豎排的文字…" autocomplete="off"></textarea>
         </div>
         <div class="text-tools">
-          <button class="mini-btn" id="sampleBtn" type="button">範例</button>
+          <button class="mini-btn" id="sampleBtn" type="button" title="範例文字＋預設版面">範例</button>
           <button class="mini-btn" id="clearBtn" type="button">清除</button>
           <span class="count" id="charCount"></span>
         </div>
@@ -389,14 +382,6 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
             <input type="number" id="paddingInput" min="0" max="400" step="4" aria-label="邊距（px）">
           </div>
         </div>
-        <div>
-          <label class="field-label" for="alignSelect">文字位置（上下）</label>
-          <select id="alignSelect">
-            <option value="start">靠上</option>
-            <option value="center">置中</option>
-            <option value="end">靠下</option>
-          </select>
-        </div>
       </div>
     </details>
 
@@ -422,7 +407,6 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
 
     <div class="text-tools">
       <button class="mini-btn" id="copyLinkBtn" type="button">複製設定連結</button>
-      <button class="mini-btn" id="resetBtn" type="button">還原預設</button>
     </div>
     <p class="hint">版面設定會自動記在本機，文字每次重新整理回到原始範例；「複製設定連結」可把目前文字與設定分享給別人打開。</p>
   </div>
@@ -446,7 +430,7 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
   <h2 id="helpTitle">使用說明</h2>
   <ul>
     <li>直接點圖上的文字就能編輯（雙擊自動填滿、<kbd>Alt</kbd>+滾輪調字體大小）；窄視窗時其他設定收在右側「⚙ 設定」抽屜裡。所有改動預覽<strong>立即</strong>更新，不用再按「生成」。</li>
-    <li>預覽預設「適應螢幕」盡量放大整張看得見；也可切 100%／150%（可捲動）。匯出永遠是完整尺寸。</li>
+    <li>預覽永遠自動適應螢幕、盡量放大整張看得見；匯出是完整尺寸。</li>
     <li>文字放不下時會提示自動縮小；有空位時會建議自動放大填滿。也可開啟自動調整開關，兩者都自動做。</li>
     <li><kbd>Ctrl</kbd>+<kbd>Enter</kbd>（Mac：<kbd>⌘</kbd>+<kbd>Enter</kbd>）下載圖片。</li>
     <li>版面設定自動保存在本機瀏覽器，文字每次重新整理回到原始範例；複製設定連結可分享目前的文字與版面。</li>
@@ -463,7 +447,7 @@ const els = {
   lineHeightRange: $("lineHeightRange"), lineHeight: $("lineHeightInput"),
   letterSpacingRange: $("letterSpacingRange"), letterSpacing: $("letterSpacingInput"),
   paddingRange: $("paddingRange"), padding: $("paddingInput"),
-  align: $("alignSelect"), bg: $("bgColorInput"), fg: $("fgColorInput"),
+  bg: $("bgColorInput"), fg: $("fgColorInput"),
   autoContrast: $("autoContrastSwitch"), autoFit: $("autoFitSwitch"),
   renderBox: $("renderBox"), fitBox: $("fitBox"), previewScroll: $("previewScroll"),
   warning: $("warningBox"), warningText: $("warningText"), suggest: $("suggestBox"), suggestText: $("suggestText"), status: $("statusMsg"), outputSize: $("outputSize"),
@@ -517,7 +501,7 @@ function sanitize(s) {
   out.padding = Math.round(clamp(out.padding, 0, 400, 72));
   if (!FORMAT_PRESETS.some((f) => f.value === out.format)) out.format = "png";
   if (!FONT_PRESETS.some((f) => f.value === out.fontFamily)) out.fontFamily = "caoshu";
-  if (!["start", "center", "end"].includes(out.align)) out.align = "start";
+  out.align = "start";
   for (const k of ["bg", "fg"]) if (!/^#[0-9a-f]{6}$/i.test(out[k])) out[k] = DEFAULTS[k];
   out.autoContrast = Boolean(out.autoContrast);
   out.autoFit = Boolean(out.autoFit);
@@ -539,7 +523,6 @@ function loadState() {
     if (q.has("fg")) fromUrl.fg = "#" + q.get("fg");
     if (q.has("ff")) fromUrl.fontFamily = q.get("ff");
     if (q.has("fmt")) fromUrl.format = q.get("fmt");
-    if (q.has("al")) fromUrl.align = q.get("al");
     if (q.has("ac")) fromUrl.autoContrast = q.get("ac") === "1";
     if (q.has("af")) fromUrl.autoFit = q.get("af") === "1";
     state = sanitize(fromUrl);
@@ -552,7 +535,7 @@ function stateToQuery() {
   q.set("fs", state.fontSize); q.set("lh", state.lineHeight);
   q.set("ls", state.letterSpacing); q.set("p", state.padding);
   q.set("bg", state.bg.slice(1)); q.set("fg", state.fg.slice(1));
-  q.set("ff", state.fontFamily); q.set("fmt", state.format); q.set("al", state.align);
+  q.set("ff", state.fontFamily); q.set("fmt", state.format);
   q.set("ac", state.autoContrast ? "1" : "0"); q.set("af", state.autoFit ? "1" : "0");
   return q.toString();
 }
@@ -638,7 +621,6 @@ function syncControls() {
   els.letterSpacing.value = state.letterSpacing;
   els.paddingRange.value = Math.min(200, state.padding);
   els.padding.value = state.padding;
-  els.align.value = state.align;
   els.bg.value = state.bg; els.fg.value = effectiveFg();
   els.fg.disabled = state.autoContrast;
   els.autoContrast.checked = state.autoContrast;
@@ -652,7 +634,6 @@ function syncControls() {
 </script>
 <script>
 "use strict";
-let zoomMode = "fit";
 const textRange = document.createRange();
 function isOverflowing() {
   const b = els.renderBox;
@@ -664,10 +645,11 @@ function isOverflowing() {
   const r = b.getBoundingClientRect();
   if (!t.width && !t.height) return false;
   const scale = r.width / state.width || 1;
-  const pad = Math.min(state.padding, 12) * scale;
+  const padX = state.padding * scale;
+  const padY = Math.min(state.padding, 12) * scale;
   const tol = 2 * scale;
-  return t.left < r.left + pad - tol || t.right > r.right - pad + tol ||
-         t.top < r.top + pad - tol || t.bottom > r.bottom - pad + tol;
+  return t.left < r.left + padX - tol || t.right > r.right - padX + tol ||
+         t.top < r.top + padY - tol || t.bottom > r.bottom - padY + tol;
 }
 function applyBox() {
   const b = els.renderBox;
@@ -687,10 +669,8 @@ function applyBox() {
 function fitPreview() {
   const availW = Math.max(160, els.previewScroll.clientWidth - 16);
   const availH = Math.max(160, els.previewScroll.clientHeight - 16);
-  // "fit" scales up as well as down: the sheet always fills the preview area.
-  const scale = zoomMode === "fit"
-    ? Math.min(availW / state.width, availH / state.height)
-    : Number(zoomMode);
+  // always fit: scale up as well as down so the sheet fills the preview area
+  const scale = Math.min(availW / state.width, availH / state.height);
   els.fitBox.style.width = Math.round(state.width * scale) + "px";
   els.fitBox.style.height = Math.round(state.height * scale) + "px";
   els.renderBox.style.transform = scale === 1 ? "none" : `scale(${scale})`;
@@ -905,7 +885,6 @@ bindPair(els.fontSizeRange, els.fontSize, "fontSize");
 bindPair(els.lineHeightRange, els.lineHeight, "lineHeight");
 bindPair(els.letterSpacingRange, els.letterSpacing, "letterSpacing");
 bindPair(els.paddingRange, els.padding, "padding");
-els.align.addEventListener("change", () => { state.align = els.align.value; queueRender(); });
 els.bg.addEventListener("input", () => {
   state.bg = els.bg.value;
   refreshPressed($("bgPresets"), (p) => p.value === state.bg.toLowerCase(), BG_PRESETS);
@@ -919,18 +898,16 @@ els.autoContrast.addEventListener("change", () => {
   queueRender();
 });
 els.autoFit.addEventListener("change", () => { state.autoFit = els.autoFit.checked; queueRender(); });
-document.querySelectorAll("[data-zoom]").forEach((btn) =>
-  btn.addEventListener("click", () => {
-    zoomMode = btn.dataset.zoom;
-    document.querySelectorAll("[data-zoom]").forEach((b) =>
-      b.setAttribute("aria-pressed", String(b === btn)));
-    queueRender();
-  }));
 $("swapBtn").addEventListener("click", () => {
   [state.width, state.height] = [state.height, state.width];
   syncControls(); queueRender();
 });
-$("sampleBtn").addEventListener("click", () => { state.text = SAMPLE; els.text.value = SAMPLE; queueRender(); els.text.focus(); });
+$("sampleBtn").addEventListener("click", () => {
+  state = { ...DEFAULTS };
+  history.replaceState(null, "", location.pathname);
+  syncControls(); queueRender();
+  setStatus("已回到範例文字與預設版面。");
+});
 $("clearBtn").addEventListener("click", () => { state.text = ""; els.text.value = ""; queueRender(); els.text.focus(); });
 $("autoFitBtn").addEventListener("click", () => { fitFontToImage(); queueRender(); });
 $("amplifyBtn").addEventListener("click", () => { els.suggest.hidden = true; fitFontToImage(); queueRender(); });
@@ -938,12 +915,6 @@ let dismissedFor = "";
 const dismissKey = () => [state.text, state.width, state.height, state.fontSize].join("|");
 $("warnCloseBtn").addEventListener("click", () => { dismissedFor = dismissKey(); els.warning.hidden = true; });
 $("suggestCloseBtn").addEventListener("click", () => { dismissedFor = dismissKey(); els.suggest.hidden = true; });
-$("resetBtn").addEventListener("click", () => {
-  state = { ...DEFAULTS };
-  history.replaceState(null, "", location.pathname);
-  syncControls(); queueRender();
-  setStatus("已還原預設設定。");
-});
 $("copyLinkBtn").addEventListener("click", async () => {
   const url = `${location.origin}${location.pathname}?${stateToQuery()}`;
   history.replaceState(null, "", url);
