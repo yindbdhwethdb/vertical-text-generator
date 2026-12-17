@@ -299,7 +299,7 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
     <progress id="fontProgress" max="100" aria-label="字體載入進度"></progress>
   </span>
   <span class="spacer"></span>
-  <button class="ghost-btn icon-btn" id="themeBtn" type="button" aria-label="切換深色／淺色模式" title="主題"><span class="btn-icon" id="themeIcon" aria-hidden="true">◐</span><span class="btn-label" id="themeLabel">主題</span></button>
+  <button class="ghost-btn icon-btn" id="themeBtn" type="button" aria-label="切換深色／淺色模式" title="主題"><span class="btn-icon" id="uiThemeIcon" aria-hidden="true">◐</span><span class="btn-label" id="uiThemeLabel">主題</span></button>
   <button class="ghost-btn icon-btn" id="helpBtn" type="button" commandfor="helpDialog" command="show-modal" aria-label="說明" title="說明"><span class="btn-icon" aria-hidden="true">?</span><span class="btn-label">說明</span></button>
 </header>
 
@@ -1008,8 +1008,8 @@ const THEME_KEY = "vertical-text-theme";
 function applyTheme(t) {
   if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
   else delete document.documentElement.dataset.theme;
-  $("themeIcon").textContent = t === "dark" ? "☾" : t === "light" ? "☀" : "◐";
-  $("themeLabel").textContent = t === "dark" ? "深色" : t === "light" ? "淺色" : "主題";
+  $("uiThemeIcon").textContent = t === "dark" ? "☾" : t === "light" ? "☀" : "◐";
+  $("uiThemeLabel").textContent = t === "dark" ? "深色" : t === "light" ? "淺色" : "主題";
 }
 let theme = "auto";
 try { theme = localStorage.getItem(THEME_KEY) || "auto"; } catch { /* ignore */ }
