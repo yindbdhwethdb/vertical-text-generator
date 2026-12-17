@@ -72,34 +72,36 @@ header.topbar {
 .ghost-btn:hover { background: var(--surface-2); }
 .sidebar-toggle { display: inline-flex; align-items: center; justify-content: center; padding: .45rem; flex: none; }
 .app { container: app / inline-size; max-width: 1500px; margin: 0 auto; }
-.layout { display: grid; gap: .8rem; padding: .7rem max(1rem, env(safe-area-inset-right, 0px)) 7.5rem max(1rem, env(safe-area-inset-left, 0px)); }
-@container app (min-width: 58rem) {
-  .layout { grid-template-columns: minmax(22rem, 28rem) minmax(0, 1fr); align-items: start; padding-bottom: 1rem; }
-  .layout .stage {
-    position: sticky; top: 3.7rem; order: 2;
-    height: calc(100dvh - 3.7rem - 5.6rem);
-    display: flex; flex-direction: column;
-  }
-  .layout #sidebar {
-    position: sticky; top: 3.7rem; order: 1; min-width: 0;
-    height: calc(100dvh - 3.7rem - 5.6rem); overflow-y: auto;
-    overscroll-behavior: contain; padding: 0 .25rem 1rem 0;
-    transform: none; visibility: visible; width: auto;
-    background: transparent; border: none; box-shadow: none;
-  }
-  .layout .sidebar-head { display: none; }
-  body:not(.force-narrow).sidebar-hidden .layout { grid-template-columns: minmax(0, 1fr); }
-  body:not(.force-narrow).sidebar-hidden #sidebar { display: none; }
-  .layout .preview-scroll { flex: 1 1 auto; height: auto; min-height: 0; }
+/* one sidebar behaviour at every width: an in-flow push sidebar toggled by
+   the top-left icon; only the default differs (wide open, narrow closed) */
+.layout {
+  display: flex; align-items: flex-start; gap: .8rem;
+  padding: .7rem max(1rem, env(safe-area-inset-right, 0px)) 1rem max(1rem, env(safe-area-inset-left, 0px));
 }
+#sidebar {
+  --sidebar-w: min(26rem, 92vw);
+  width: var(--sidebar-w); flex: none; min-width: 0;
+  position: sticky; top: 3.7rem;
+  height: calc(100dvh - 3.7rem - 5.6rem);
+  overflow-y: auto; overscroll-behavior: contain;
+  padding: 0 .25rem 1rem 0;
+  transition: margin-left .25s ease, visibility .25s;
+}
+body.sidebar-closed #sidebar {
+  margin-left: calc(-1 * var(--sidebar-w) - .8rem);
+  visibility: hidden;
+}
+.layout .stage {
+  flex: 1 1 auto; min-width: 0;
+  position: sticky; top: 3.7rem;
+  height: calc(100dvh - 3.7rem - 5.6rem);
+  display: flex; flex-direction: column;
+}
+.layout .preview-scroll { flex: 1 1 auto; height: auto; min-height: 0; }
 @media (max-width: 57.99rem) {
   .layout { padding-bottom: 6.4rem; }
-  .layout .stage {
-    position: relative; top: auto; z-index: auto;
-    height: calc(100dvh - 3.7rem - 6.4rem);
-    display: flex; flex-direction: column;
-  }
-  .layout .preview-scroll { flex: 1 1 auto; height: auto; min-height: 0; }
+  #sidebar { --sidebar-w: min(23rem, 92vw); height: calc(100dvh - 3.7rem - 6.4rem); }
+  .layout .stage { height: calc(100dvh - 3.7rem - 6.4rem); }
   header.topbar { flex-wrap: nowrap; gap: .45rem; }
   .topbar h1 { font-size: 1.05rem; white-space: nowrap; }
   .font-pill { min-width: 0; }
@@ -110,44 +112,9 @@ header.topbar {
   .output-size { display: none; }
   .font-pill progress { width: 3rem; }
 }
-body.force-narrow .layout { padding-bottom: 6.4rem; grid-template-columns: 1fr; }
-body.force-narrow .layout .stage { order: 0; }
-body.force-narrow .layout .stage {
-  position: relative; top: auto; z-index: auto;
-  height: calc(100dvh - 3.7rem - 6.4rem);
-  display: flex; flex-direction: column;
-}
-body.force-narrow .layout .preview-scroll { flex: 1 1 auto; height: auto; min-height: 0; }
-/* settings sidebar: shown on wide windows; on narrow windows it is a normal
-   off-canvas sidebar, closed by default, toggled from the top-left icon */
-#sidebarBackdrop {
-  position: fixed; inset: 0; z-index: 65; background: rgb(0 0 0 / .45);
-}
-#sidebarBackdrop[hidden] { display: none; }
-#sidebar {
-  position: fixed; top: 0; left: 0; bottom: 0; z-index: 70;
-  width: min(23rem, 92vw); overflow-y: auto; overscroll-behavior: contain;
-  background: var(--bg); border-right: 1px solid var(--border);
-  box-shadow: 12px 0 34px rgb(0 0 0 / .3);
-  padding: calc(4.4rem + env(safe-area-inset-top, 0px)) .8rem calc(1rem + env(safe-area-inset-bottom, 0px));
-  transform: translateX(-105%); visibility: hidden;
-  transition: transform .25s ease, visibility .25s;
-}
-#sidebar.open { transform: none; visibility: visible; }
-.sidebar-head {
-  display: flex; align-items: center; justify-content: space-between;
-  margin-bottom: .7rem; font-size: 1.05rem;
-}
-body.sidebar-open { overflow: hidden; }
-body.force-narrow #sidebar {
-  position: fixed; top: 0; left: 0; bottom: 0; height: auto;
-  width: min(23rem, 92vw); background: var(--bg);
-  border-right: 1px solid var(--border); box-shadow: 12px 0 34px rgb(0 0 0 / .3);
-  padding: calc(4.4rem + env(safe-area-inset-top, 0px)) .8rem calc(1rem + env(safe-area-inset-bottom, 0px));
-  transform: translateX(-105%); visibility: hidden;
-}
-body.force-narrow #sidebar.open { transform: none; visibility: visible; }
-body.force-narrow .sidebar-head { display: flex; }
+body.force-narrow .layout { padding-bottom: 6.4rem; }
+body.force-narrow #sidebar { --sidebar-w: min(23rem, 92vw); height: calc(100dvh - 3.7rem - 6.4rem); }
+body.force-narrow .layout .stage { height: calc(100dvh - 3.7rem - 6.4rem); }
 .edit-hint {
   position: absolute; z-index: 4; left: .9rem; top: 3.8rem;
   font-size: .8rem; color: var(--muted);
@@ -306,9 +273,6 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
 <div class="app">
 <main class="layout">
   <aside id="sidebar" aria-label="設定">
-    <div class="sidebar-head"><strong>設定</strong>
-      <button class="mini-btn" id="sidebarCloseBtn" type="button">✕ 關閉</button>
-    </div>
   <div class="controls">
     <details class="panel" open>
       <summary>文字</summary>
@@ -442,7 +406,6 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
 </main>
 </div>
 
-<div id="sidebarBackdrop" hidden></div>
 
 <nav class="actionbar" aria-label="匯出">
   <button id="downloadBtn" class="primary" type="button">⬇ 下載圖片</button>
@@ -453,7 +416,7 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
 <dialog class="help" id="helpDialog" aria-labelledby="helpTitle">
   <h2 id="helpTitle">使用說明</h2>
   <ul>
-    <li>直接點圖上的文字就能編輯（雙擊自動填滿、<kbd>Alt</kbd>+滾輪調字體大小）；設定在左側欄：寬視窗常駐顯示，窄視窗預設收起，點頂欄左上角圖示打開。所有改動預覽<strong>立即</strong>更新，不用再按「生成」。</li>
+    <li>直接點圖上的文字就能編輯（雙擊自動填滿、<kbd>Alt</kbd>+滾輪調字體大小）；設定在左側欄，頂欄左上角圖示開關（寬視窗預設顯示、窄視窗預設收起）。所有改動預覽<strong>立即</strong>更新，不用再按「生成」。</li>
     <li>預覽永遠自動適應螢幕、盡量放大整張看得見；匯出是完整尺寸。</li>
     <li>文字放不下時會提示自動縮小；有空位時會建議自動放大填滿。也可開啟自動調整開關，兩者都自動做。</li>
     <li><kbd>Ctrl</kbd>+<kbd>Enter</kbd>（Mac：<kbd>⌘</kbd>+<kbd>Enter</kbd>）下載圖片。</li>
@@ -984,53 +947,24 @@ els.previewScroll.addEventListener("wheel", (e) => {
   queueRender();
 }, { passive: false });
 
-/* ---- settings sidebar: top-left icon toggles it in both modes.
-   Wide: shown by default, hiding gives the preview the full width.
-   Narrow: off-canvas, closed by default. ---- */
+/* ---- settings sidebar: one behaviour at every width (in-flow push),
+   toggled by the top-left icon; wide defaults open, narrow closed ---- */
 const narrowMQ = window.matchMedia("(max-width: 57.99rem)");
 const forcedUI = new URLSearchParams(location.search).get("ui");
 document.body.classList.toggle("force-narrow", forcedUI === "narrow");
 const isNarrowUI = () => forcedUI === "narrow" || (forcedUI !== "wide" && narrowMQ.matches);
-const sidebarEl = $("sidebar");
-const backdropEl = $("sidebarBackdrop");
-const sidebarVisible = () => isNarrowUI()
-  ? sidebarEl.classList.contains("open")
-  : !document.body.classList.contains("sidebar-hidden");
-function syncSidebarToggle() {
-  $("sidebarToggle").setAttribute("aria-expanded", String(sidebarVisible()));
+function setSidebar(open) {
+  document.body.classList.toggle("sidebar-closed", !open);
+  $("sidebarToggle").setAttribute("aria-expanded", String(open));
+  queueRender();
 }
-function openSidebar() {
-  sidebarEl.classList.add("open");
-  backdropEl.hidden = false;
-  document.body.classList.add("sidebar-open");
-  syncSidebarToggle();
-  $("sidebarCloseBtn").focus();
-}
-function closeSidebar(refocus = true) {
-  if (!sidebarEl.classList.contains("open")) return;
-  sidebarEl.classList.remove("open");
-  backdropEl.hidden = true;
-  document.body.classList.remove("sidebar-open");
-  syncSidebarToggle();
-  if (refocus) $("sidebarToggle").focus();
-}
-$("sidebarToggle").addEventListener("click", () => {
-  if (isNarrowUI()) {
-    if (sidebarEl.classList.contains("open")) closeSidebar(false);
-    else openSidebar();
-  } else {
-    document.body.classList.toggle("sidebar-hidden");
-    syncSidebarToggle();
-    queueRender();
-  }
-});
-narrowMQ.addEventListener("change", () => { closeSidebar(false); syncSidebarToggle(); queueRender(); });
-$("sidebarCloseBtn").addEventListener("click", () => closeSidebar());
-backdropEl.addEventListener("click", () => closeSidebar());
+$("sidebarToggle").addEventListener("click", () =>
+  setSidebar(document.body.classList.contains("sidebar-closed")));
+narrowMQ.addEventListener("change", () => setSidebar(!isNarrowUI()));
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") closeSidebar();
+  if (e.key === "Escape") setSidebar(false);
 });
-syncSidebarToggle();
+setSidebar(!isNarrowUI());
 
 /* ---- theme + help ---- */
 const THEME_KEY = "vertical-text-theme";
