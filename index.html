@@ -246,6 +246,7 @@ input[type="checkbox"][switch] { width: 2rem; height: 1.5rem; accent-color: var(
 }
 .fit-btn.attention { border-color: var(--warn-text); color: var(--warn-text); }
 .fit-btn:disabled { opacity: .55; cursor: default; }
+.fit-btn svg[hidden] { display: none !important; } /* exactly one of the 3 icons */
 .actionbar {
   position: fixed; z-index: 40; left: 0; right: 0; bottom: 0;
   display: flex; gap: .55rem; flex-wrap: nowrap; justify-content: center; max-width: 100vw;
