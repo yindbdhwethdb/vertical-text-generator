@@ -153,14 +153,6 @@ body.force-narrow.sidebar-closed #sidebar { margin-left: 0; transform: translate
 #sidebarActions .btn-label { display: none; }
 #sidebarBackdrop { position: fixed; inset: 0; z-index: 65; background: rgb(0 0 0 / .45); }
 #sidebarBackdrop[hidden] { display: none; }
-.edit-hint {
-  position: absolute; z-index: 4; left: .9rem; top: 3.8rem;
-  font-size: .8rem; color: var(--muted);
-  background: color-mix(in srgb, var(--surface) 85%, transparent);
-  border: 1px solid var(--border); border-radius: 999px; padding: .15rem .6rem;
-  pointer-events: none;
-}
-.stage:has(.render-box:focus) .edit-hint { opacity: 0; }
 .render-box { cursor: text; }
 .render-box:focus { outline: 2px dashed var(--accent); outline-offset: -8px; }
 .render-box:empty::before { content: "點這裡輸入文字"; opacity: .45; }
@@ -422,7 +414,6 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
     <div class="preview-scroll" id="previewScroll">
       <div class="fit-box" id="fitBox"><div class="render-box" id="renderBox" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-multiline="true" aria-label="圖像文字，可直接編輯" title="點這裡直接編輯文字；Alt+滾輪調整字體大小"></div></div>
     </div>
-    <span class="edit-hint" aria-hidden="true">✎ 點圖直接編輯</span>
   </section>
 
 </main>
