@@ -799,6 +799,7 @@ async function renderBlob(format = state.format) {
     canvas = await htmlToImage.toCanvas(els.renderBox, {
     width: state.width, height: state.height,
     pixelRatio: state.scale, backgroundColor: state.bg,
+    preferredFontFormat: "woff2",
       style: { transform: "none", margin: "0" },
     });
   } finally {

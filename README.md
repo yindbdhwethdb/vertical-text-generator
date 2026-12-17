@@ -4,6 +4,8 @@
 排版，再通過 `html-to-image` 匯出圖片。
 
 - **線上使用**：https://yindbdhwethdb.github.io/vertical-text-generator/
+- **Cloudflare 鏡像**（字體一年快取，重訪更快）：
+  https://vertical-text-generator.pages.dev/
 - **本倉庫**：https://github.com/yindbdhwethdb/vertical-text-generator
   （fork 自 [sujmao/vertical-text-generator](https://github.com/sujmao/vertical-text-generator)，
   原站 https://sujmao.github.io/vertical-text-generator/ ）
