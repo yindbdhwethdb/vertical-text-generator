@@ -424,7 +424,7 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
       <button class="mini-btn" id="copyLinkBtn" type="button">複製設定連結</button>
       <button class="mini-btn" id="resetBtn" type="button">還原預設</button>
     </div>
-    <p class="hint">設定會自動記在本機；「複製設定連結」可把目前文字與設定分享給別人打開。</p>
+    <p class="hint">版面設定會自動記在本機，文字每次重新整理回到原始範例；「複製設定連結」可把目前文字與設定分享給別人打開。</p>
   </div>
 </main>
 </div>
@@ -449,7 +449,7 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
     <li>預覽預設「適應螢幕」盡量放大整張看得見；也可切 100%／150%（可捲動）。匯出永遠是完整尺寸。</li>
     <li>文字放不下時會提示自動縮小；有空位時會建議自動放大填滿。也可開啟自動調整開關，兩者都自動做。</li>
     <li><kbd>Ctrl</kbd>+<kbd>Enter</kbd>（Mac：<kbd>⌘</kbd>+<kbd>Enter</kbd>）下載圖片。</li>
-    <li>設定自動保存在本機瀏覽器；複製設定連結可分享目前的文字與版面。</li>
+    <li>版面設定自動保存在本機瀏覽器，文字每次重新整理回到原始範例；複製設定連結可分享目前的文字與版面。</li>
     <li>草書字體約 2.4 MB，首次載入時先以系統字體預覽，載入完成自動換上；匯出會等字體就緒。</li>
   </ul>
   <button class="mini-btn" type="button" commandfor="helpDialog" command="close">關閉</button>
@@ -526,7 +526,7 @@ function sanitize(s) {
 function loadState() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
-    if (saved) state = sanitize(saved);
+    if (saved) state = sanitize({ ...saved, text: SAMPLE });
   } catch { /* private mode etc. */ }
   const q = new URLSearchParams(location.search);
   if ([...q.keys()].length) {
@@ -560,7 +560,7 @@ let saveTimer = 0;
 function persist() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch { /* ignore */ }
+    try { localStorage.setItem(STORE_KEY, JSON.stringify({ ...state, text: SAMPLE })); } catch { /* ignore */ }
   }, 250);
 }
 
