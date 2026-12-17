@@ -101,9 +101,13 @@ body.sidebar-closed #sidebar {
 }
 .layout .preview-scroll { flex: 1 1 auto; height: auto; min-height: 0; }
 @media (max-width: 57.99rem) {
-  .layout { padding-bottom: 6.4rem; }
-  #sidebar { --sidebar-w: min(23rem, 92vw); height: calc(100dvh - 3.7rem - 6.4rem); }
-  .layout .stage { height: calc(100dvh - 3.7rem - 6.4rem); }
+  .layout { padding-bottom: 1rem; }
+  #sidebar { --sidebar-w: min(23rem, 92vw); }
+  .layout .stage { height: calc(100dvh - 3.7rem - 1.2rem); }
+  .actionbar { display: none; }
+  #sidebarActions { display: flex; gap: .5rem; margin-bottom: .8rem; }
+  #sidebarActions button { flex: 1 1 0; width: auto; min-height: 2.75rem; padding-inline: .4rem; }
+  #sidebarActions .btn-label { display: inline; }
   header.topbar { flex-wrap: nowrap; gap: .45rem; }
   .topbar h1 { display: none; }
   .font-pill { min-width: 0; }
@@ -130,9 +134,13 @@ body.sidebar-closed #sidebar {
   .output-size { display: none; }
   .font-pill progress { width: 3rem; }
 }
-body.force-narrow .layout { padding-bottom: 6.4rem; }
+body.force-narrow .layout { padding-bottom: 1rem; }
 body.force-narrow #sidebar { --sidebar-w: min(23rem, 92vw); }
-body.force-narrow .layout .stage { height: calc(100dvh - 3.7rem - 6.4rem); }
+body.force-narrow .layout .stage { height: calc(100dvh - 3.7rem - 1.2rem); }
+body.force-narrow .actionbar { display: none; }
+body.force-narrow #sidebarActions { display: flex; gap: .5rem; margin-bottom: .8rem; }
+body.force-narrow #sidebarActions button { flex: 1 1 0; width: auto; min-height: 2.75rem; padding-inline: .4rem; }
+body.force-narrow #sidebarActions .btn-label { display: inline; }
 body.force-narrow .topbar h1 { display: none; }
 body.force-narrow .btn-label { display: none; }
 body.force-narrow .icon-btn { min-width: var(--target); padding-inline: .55rem; }
@@ -149,6 +157,7 @@ body.force-narrow #sidebar {
   transform: none; transition: transform .25s ease, visibility .25s;
 }
 body.force-narrow.sidebar-closed #sidebar { margin-left: 0; transform: translateX(-105%); }
+#sidebarActions { display: none; }
 #sidebarBackdrop { position: fixed; inset: 0; z-index: 65; background: rgb(0 0 0 / .45); }
 #sidebarBackdrop[hidden] { display: none; }
 .edit-hint {
@@ -255,13 +264,13 @@ input[type="checkbox"][switch] { width: 2rem; height: 1.5rem; accent-color: var(
   background: color-mix(in srgb, var(--bg) 90%, transparent);
   backdrop-filter: blur(10px); border-top: 1px solid var(--border);
 }
-.actionbar button {
+.actionbar button, #sidebarActions button {
   flex: 1 1 7rem; max-width: 13rem; min-height: 3.1rem;
   border-radius: 999px; border: 1px solid var(--border);
   background: var(--surface); color: var(--text); font-weight: 600; padding: .55rem .8rem;
 }
-.actionbar button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
-.actionbar button:disabled { opacity: .55; cursor: wait; }
+.actionbar button.primary, #sidebarActions button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+.actionbar button:disabled, #sidebarActions button:disabled { opacity: .55; cursor: wait; }
 .status { font-size: .88rem; color: var(--muted); margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .status.error { color: var(--warn-text); }
 dialog.help {
@@ -311,6 +320,7 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
 <div class="app">
 <main class="layout">
   <aside id="sidebar" aria-label="設定">
+    <div id="sidebarActions" aria-label="匯出"></div>
   <div class="controls">
     <details class="panel" open>
       <summary>文字</summary>
@@ -986,10 +996,15 @@ function setSidebar(open) {
 $("sidebarBackdrop").addEventListener("click", () => setSidebar(false));
 $("sidebarToggle").addEventListener("click", () =>
   setSidebar(document.body.classList.contains("sidebar-closed")));
-narrowMQ.addEventListener("change", () => setSidebar(!isNarrowUI()));
+function placeActions() {
+  const target = isNarrowUI() ? $("sidebarActions") : document.querySelector(".actionbar");
+  for (const id of ["downloadBtn", "copyBtn", "copyLinkBtn"]) target.append($(id));
+}
+narrowMQ.addEventListener("change", () => { placeActions(); setSidebar(!isNarrowUI()); });
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") setSidebar(false);
 });
+placeActions();
 setSidebar(!isNarrowUI());
 
 /* ---- theme + help ---- */
