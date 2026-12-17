@@ -422,9 +422,9 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
       <span class="spacer"></span>
     </div>
     <div class="preview-scroll" id="previewScroll">
-      <div class="fit-box" id="fitBox"><div class="render-box" id="renderBox" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-multiline="true" aria-label="圖像文字，可直接編輯" title="點這裡直接編輯文字；雙擊自動填滿；Alt+滾輪調整字體大小"></div></div>
+      <div class="fit-box" id="fitBox"><div class="render-box" id="renderBox" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-multiline="true" aria-label="圖像文字，可直接編輯" title="點這裡直接編輯文字；Alt+滾輪調整字體大小"></div></div>
     </div>
-    <span class="edit-hint" aria-hidden="true">✎ 點圖直接編輯 · 雙擊填滿</span>
+    <span class="edit-hint" aria-hidden="true">✎ 點圖直接編輯</span>
   </section>
 
 </main>
@@ -441,7 +441,7 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
 <dialog class="help" id="helpDialog" aria-labelledby="helpTitle">
   <h2 id="helpTitle">使用說明</h2>
   <ul>
-    <li>直接點圖上的文字就能編輯（雙擊自動填滿、<kbd>Alt</kbd>+滾輪調字體大小）；設定在左側欄，頂欄左上角圖示開關（寬視窗預設顯示、窄視窗預設收起）。所有改動預覽<strong>立即</strong>更新，不用再按「生成」。</li>
+    <li>直接點圖上的文字就能編輯（<kbd>Alt</kbd>+滾輪調字體大小）；設定在左側欄，頂欄左上角圖示開關（寬視窗預設顯示、窄視窗預設收起）。所有改動預覽<strong>立即</strong>更新，不用再按「生成」。</li>
     <li>預覽永遠自動適應螢幕、盡量放大整張看得見；匯出是完整尺寸。</li>
     <li>「即時預覽」旁的圖示按鈕會依狀態變化：有空位顯示放大、放不下顯示縮小、剛好填滿顯示✓，點一下自動調整。也可開啟自動調整開關，兩者都自動做。</li>
     <li><kbd>Ctrl</kbd>+<kbd>Enter</kbd>（Mac：<kbd>⌘</kbd>+<kbd>Enter</kbd>）下載圖片。</li>
@@ -956,11 +956,6 @@ els.renderBox.addEventListener("paste", (e) => {
   e.preventDefault();
   const text = (e.clipboardData || window.clipboardData).getData("text/plain");
   document.execCommand("insertText", false, text);
-});
-els.renderBox.addEventListener("dblclick", (e) => {
-  e.preventDefault();
-  fitFontToImage();
-  queueRender();
 });
 els.previewScroll.addEventListener("wheel", (e) => {
   if (!e.altKey) return;
