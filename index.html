@@ -100,53 +100,31 @@ body.sidebar-closed #sidebar {
   display: flex; flex-direction: column;
 }
 .layout .preview-scroll { flex: 1 1 auto; height: auto; min-height: 0; }
-@media (max-width: 57.99rem) {
-  .layout { padding-bottom: 1rem; }
-  #sidebar { --sidebar-w: min(23rem, 92vw); }
-  .layout .stage { height: calc(100dvh - 3.7rem - 1.2rem); }
-  header.topbar { flex-wrap: nowrap; gap: .45rem; }
-  .topbar h1 { display: none; }
-  .font-pill { min-width: 0; }
-  .font-pill span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .ghost-btn { padding: .4rem .55rem; white-space: nowrap; }
-
-  .btn-label { display: none; }
-  .icon-btn { min-width: var(--target); padding-inline: .55rem; }
-  .font-pill #fontStatus { display: none; }
-  .output-size { display: none; }
-  .font-pill.ready::before { content: "✓"; font-weight: 700; }
-  .font-pill progress { width: 2.2rem; }
-  #sidebar {
-    position: fixed; left: 0; top: 0; bottom: 0; z-index: 70; height: auto;
-    background: var(--bg); border-right: 1px solid var(--border);
-    box-shadow: 12px 0 34px rgb(0 0 0 / .3);
-    padding: calc(4.4rem + env(safe-area-inset-top, 0px)) .8rem calc(1rem + env(safe-area-inset-bottom, 0px));
-    transform: none; transition: transform .25s ease, visibility .25s;
-  }
-  body.sidebar-closed #sidebar { margin-left: 0; transform: translateX(-105%); }
-}
-@media (max-width: 34rem) {
-  .output-size { display: none; }
-  .font-pill progress { width: 3rem; }
-}
-body.force-narrow .layout { padding-bottom: 1rem; }
-body.force-narrow #sidebar { --sidebar-w: min(23rem, 92vw); }
-body.force-narrow .layout .stage { height: calc(100dvh - 3.7rem - 1.2rem); }
-body.force-narrow .topbar h1 { display: none; }
-body.force-narrow .btn-label { display: none; }
-body.force-narrow .icon-btn { min-width: var(--target); padding-inline: .55rem; }
-body.force-narrow .font-pill #fontStatus { display: none; }
-body.force-narrow .output-size { display: none; }
-body.force-narrow .font-pill.ready::before { content: "✓"; font-weight: 700; }
-body.force-narrow .font-pill progress { width: 2.2rem; }
-body.force-narrow #sidebar {
+body.narrow .layout { padding-bottom: 1rem; }
+body.narrow #sidebar { --sidebar-w: min(23rem, 92vw); }
+body.narrow header.topbar { flex-wrap: nowrap; gap: .45rem; }
+body.narrow .topbar h1 { display: none; }
+body.narrow .font-pill { min-width: 0; }
+body.narrow .font-pill span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.narrow .ghost-btn { padding: .4rem .55rem; white-space: nowrap; }
+body.narrow .btn-label { display: none; }
+body.narrow .icon-btn { min-width: var(--target); padding-inline: .55rem; }
+body.narrow .font-pill #fontStatus { display: none; }
+body.narrow .output-size { display: none; }
+body.narrow .font-pill.ready::before { content: "\2713"; font-weight: 700; }
+body.narrow .font-pill progress { width: 2.2rem; }
+body.narrow #sidebar {
   position: fixed; left: 0; top: 0; bottom: 0; z-index: 70; height: auto;
   background: var(--bg); border-right: 1px solid var(--border);
   box-shadow: 12px 0 34px rgb(0 0 0 / .3);
   padding: calc(4.4rem + env(safe-area-inset-top, 0px)) .8rem calc(1rem + env(safe-area-inset-bottom, 0px));
   transform: none; transition: transform .25s ease, visibility .25s;
 }
-body.force-narrow.sidebar-closed #sidebar { margin-left: 0; transform: translateX(-105%); }
+body.narrow.sidebar-closed #sidebar { margin-left: 0; transform: translateX(-105%); }
+@media (max-width: 34rem) {
+  .output-size { display: none; }
+  .font-pill progress { width: 3rem; }
+}
 #sidebarActions { display: flex; gap: .5rem; margin-bottom: .8rem; }
 #sidebarActions .btn-label { display: none; }
 #sidebarBackdrop { position: fixed; inset: 0; z-index: 65; background: rgb(0 0 0 / .45); }
@@ -747,6 +725,7 @@ function scheduleFitState() {
 function render() {
   renderQueued = false;
   state = sanitize(state);
+  if (typeof updateNarrow === "function" && window.__sidebarReady) updateNarrow();
   applyBox();
   if (state.autoFit) {
     const sig = [state.text, state.width, state.height, state.lineHeight,
@@ -956,10 +935,28 @@ els.previewScroll.addEventListener("wheel", (e) => {
 
 /* ---- settings sidebar: one behaviour at every width (in-flow push),
    toggled by the top-left icon; wide defaults open, narrow closed ---- */
-const narrowMQ = window.matchMedia("(max-width: 57.99rem)");
 const forcedUI = new URLSearchParams(location.search).get("ui");
-document.body.classList.toggle("force-narrow", forcedUI === "narrow");
-const isNarrowUI = () => forcedUI === "narrow" || (forcedUI !== "wide" && narrowMQ.matches);
+let narrowMode = false;
+const isNarrowUI = () => narrowMode;
+function computeNarrow() {
+  if (forcedUI === "narrow") return true;
+  if (forcedUI === "wide") return false;
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+  // image height when it fills the page vertically (below the top bar)
+  const sheetH = window.innerHeight - (3.7 + 1.2 + 0.9) * rem;
+  const sheetW = sheetH * state.width / state.height;
+  // sidebar (26rem) + gap + layout/stage padding + full-height image
+  const needed = (26 + 0.8 + 2 + 0.9) * rem + sheetW;
+  return window.innerWidth < needed;
+}
+
+function updateNarrow() {
+  const next = computeNarrow();
+  if (next === narrowMode && window.__sidebarReady) return;
+  narrowMode = next;
+  document.body.classList.toggle("narrow", narrowMode);
+  if (window.__sidebarReady) setSidebar(!narrowMode);
+}
 function setSidebar(open) {
   document.body.classList.toggle("sidebar-closed", !open);
   $("sidebarToggle").setAttribute("aria-expanded", String(open));
@@ -970,10 +967,12 @@ function setSidebar(open) {
 $("sidebarBackdrop").addEventListener("click", () => setSidebar(false));
 $("sidebarToggle").addEventListener("click", () =>
   setSidebar(document.body.classList.contains("sidebar-closed")));
-narrowMQ.addEventListener("change", () => setSidebar(!isNarrowUI()));
+window.addEventListener("resize", updateNarrow);
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") setSidebar(false);
 });
+updateNarrow();
+window.__sidebarReady = true;
 setSidebar(!isNarrowUI());
 
 /* ---- theme + help ---- */
