@@ -74,17 +74,17 @@ header.topbar {
 .layout { display: grid; gap: .8rem; padding: .7rem max(1rem, env(safe-area-inset-right, 0px)) 7.5rem max(1rem, env(safe-area-inset-left, 0px)); }
 @container app (min-width: 58rem) {
   .layout { grid-template-columns: minmax(22rem, 28rem) 1fr; align-items: start; padding-bottom: 1rem; }
-  .stage {
+  .layout .stage {
     position: sticky; top: 3.7rem; order: 2;
     height: calc(100dvh - 3.7rem - 5.6rem);
     display: flex; flex-direction: column;
   }
-  .controls { order: 1; }
-  .preview-scroll { flex: 1 1 auto; height: auto; min-height: 0; }
+  .layout .controls { order: 1; }
+  .layout .preview-scroll { flex: 1 1 auto; height: auto; min-height: 0; }
 }
 @media (max-width: 57.99rem) {
-  .stage { position: sticky; top: 7rem; z-index: 20; }
-  .preview-scroll { height: 44dvh; }
+  .layout .stage { position: sticky; top: 7rem; z-index: 20; }
+  .layout .preview-scroll { height: 44dvh; }
 }
 .controls { display: grid; gap: .8rem; align-content: start; }
 details.panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0 1rem; }
@@ -274,11 +274,11 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
         </div>
         <div class="row">
           <div><label class="field-label" for="widthInput">寬（px）</label>
-            <input type="number" id="widthInput" min="200" max="2400" step="10" inputmode="numeric"></div>
+            <input type="number" id="widthInput" min="200" max="2400" step="1" inputmode="numeric"></div>
           <div style="flex:0 0 auto; align-self:end">
             <button class="mini-btn" id="swapBtn" type="button" aria-label="交換寬與高" title="交換寬與高">⇄</button></div>
           <div><label class="field-label" for="heightInput">高（px）</label>
-            <input type="number" id="heightInput" min="200" max="3600" step="10" inputmode="numeric"></div>
+            <input type="number" id="heightInput" min="200" max="3600" step="1" inputmode="numeric"></div>
         </div>
         <div>
           <span class="field-label" id="scaleLabel">清晰度（輸出倍率）</span>
@@ -597,8 +597,8 @@ function isOverflowing() {
   const r = b.getBoundingClientRect();
   if (!t.width && !t.height) return false;
   const scale = r.width / state.width || 1;
-  const pad = state.padding * scale;
-  const tol = 1.5;
+  const pad = Math.min(state.padding, 12) * scale;
+  const tol = 2 * scale;
   return t.left < r.left + pad - tol || t.right > r.right - pad + tol ||
          t.top < r.top + pad - tol || t.bottom > r.bottom - pad + tol;
 }
