@@ -71,6 +71,8 @@ header.topbar {
 }
 .ghost-btn:hover { background: var(--surface-2); }
 .sidebar-toggle { display: inline-flex; align-items: center; justify-content: center; padding: .45rem; flex: none; }
+.icon-btn { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; }
+.btn-icon { flex: none; line-height: 1; }
 .app { container: app / inline-size; max-width: 1500px; margin: 0 auto; }
 /* one sidebar behaviour at every width: an in-flow push sidebar toggled by
    the top-left icon; only the default differs (wide open, narrow closed) */
@@ -107,14 +109,45 @@ body.sidebar-closed #sidebar {
   .font-pill { min-width: 0; }
   .font-pill span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ghost-btn { padding: .4rem .55rem; white-space: nowrap; }
+
+  .btn-label { display: none; }
+  .icon-btn { min-width: var(--target); padding-inline: .55rem; }
+  .actionbar .icon-btn { flex: none; width: 3.6rem; }
+  .font-pill #fontStatus { display: none; }
+  .font-pill.ready::before { content: "✓"; font-weight: 700; }
+  .font-pill progress { width: 2.2rem; }
+  #sidebar {
+    position: fixed; left: 0; top: 0; bottom: 0; z-index: 70; height: auto;
+    background: var(--bg); border-right: 1px solid var(--border);
+    box-shadow: 12px 0 34px rgb(0 0 0 / .3);
+    padding: calc(4.4rem + env(safe-area-inset-top, 0px)) .8rem calc(1rem + env(safe-area-inset-bottom, 0px));
+    transform: none; transition: transform .25s ease, visibility .25s;
+  }
+  body.sidebar-closed #sidebar { margin-left: 0; transform: translateX(-105%); }
 }
 @media (max-width: 34rem) {
   .output-size { display: none; }
   .font-pill progress { width: 3rem; }
 }
 body.force-narrow .layout { padding-bottom: 6.4rem; }
-body.force-narrow #sidebar { --sidebar-w: min(23rem, 92vw); height: calc(100dvh - 3.7rem - 6.4rem); }
+body.force-narrow #sidebar { --sidebar-w: min(23rem, 92vw); }
 body.force-narrow .layout .stage { height: calc(100dvh - 3.7rem - 6.4rem); }
+body.force-narrow .btn-label { display: none; }
+body.force-narrow .icon-btn { min-width: var(--target); padding-inline: .55rem; }
+body.force-narrow .actionbar .icon-btn { flex: none; width: 3.6rem; }
+body.force-narrow .font-pill #fontStatus { display: none; }
+body.force-narrow .font-pill.ready::before { content: "✓"; font-weight: 700; }
+body.force-narrow .font-pill progress { width: 2.2rem; }
+body.force-narrow #sidebar {
+  position: fixed; left: 0; top: 0; bottom: 0; z-index: 70; height: auto;
+  background: var(--bg); border-right: 1px solid var(--border);
+  box-shadow: 12px 0 34px rgb(0 0 0 / .3);
+  padding: calc(4.4rem + env(safe-area-inset-top, 0px)) .8rem calc(1rem + env(safe-area-inset-bottom, 0px));
+  transform: none; transition: transform .25s ease, visibility .25s;
+}
+body.force-narrow.sidebar-closed #sidebar { margin-left: 0; transform: translateX(-105%); }
+#sidebarBackdrop { position: fixed; inset: 0; z-index: 65; background: rgb(0 0 0 / .45); }
+#sidebarBackdrop[hidden] { display: none; }
 .edit-hint {
   position: absolute; z-index: 4; left: .9rem; top: 3.8rem;
   font-size: .8rem; color: var(--muted);
@@ -266,8 +299,8 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
     <progress id="fontProgress" max="100" aria-label="字體載入進度"></progress>
   </span>
   <span class="spacer"></span>
-  <button class="ghost-btn" id="themeBtn" type="button" aria-label="切換深色／淺色模式">◐ 主題</button>
-  <button class="ghost-btn" id="helpBtn" type="button" commandfor="helpDialog" command="show-modal">說明</button>
+  <button class="ghost-btn icon-btn" id="themeBtn" type="button" aria-label="切換深色／淺色模式" title="主題"><span class="btn-icon" id="themeIcon" aria-hidden="true">◐</span><span class="btn-label" id="themeLabel">主題</span></button>
+  <button class="ghost-btn icon-btn" id="helpBtn" type="button" commandfor="helpDialog" command="show-modal" aria-label="說明" title="說明"><span class="btn-icon" aria-hidden="true">?</span><span class="btn-label">說明</span></button>
 </header>
 
 <div class="app">
@@ -407,10 +440,11 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
 </div>
 
 
+<div id="sidebarBackdrop" hidden></div>
 <nav class="actionbar" aria-label="匯出">
-  <button id="downloadBtn" class="primary" type="button">⬇ 下載圖片</button>
-  <button id="copyBtn" type="button">複製圖片</button>
-  <button id="copyLinkBtn" type="button">複製設定連結</button>
+  <button id="downloadBtn" class="primary icon-btn" type="button" aria-label="下載圖片" title="下載圖片"><svg class="btn-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4.5-4.5M12 15 7.5 10.5M4 19h16"/></svg><span class="btn-label">下載圖片</span></button>
+  <button id="copyBtn" class="icon-btn" type="button" aria-label="複製圖片" title="複製圖片"><svg class="btn-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg><span class="btn-label">複製圖片</span></button>
+  <button id="copyLinkBtn" class="icon-btn" type="button" aria-label="複製設定連結" title="複製設定連結"><svg class="btn-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1.2 1.2"/><path d="M14 10a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1.2-1.2"/></svg><span class="btn-label">複製設定連結</span></button>
 </nav>
 
 <dialog class="help" id="helpDialog" aria-labelledby="helpTitle">
@@ -956,8 +990,11 @@ const isNarrowUI = () => forcedUI === "narrow" || (forcedUI !== "wide" && narrow
 function setSidebar(open) {
   document.body.classList.toggle("sidebar-closed", !open);
   $("sidebarToggle").setAttribute("aria-expanded", String(open));
+  // narrow: sidebar covers the image, with a backdrop; wide: it pushes it
+  $("sidebarBackdrop").hidden = !(open && isNarrowUI());
   queueRender();
 }
+$("sidebarBackdrop").addEventListener("click", () => setSidebar(false));
 $("sidebarToggle").addEventListener("click", () =>
   setSidebar(document.body.classList.contains("sidebar-closed")));
 narrowMQ.addEventListener("change", () => setSidebar(!isNarrowUI()));
@@ -971,7 +1008,8 @@ const THEME_KEY = "vertical-text-theme";
 function applyTheme(t) {
   if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
   else delete document.documentElement.dataset.theme;
-  $("themeBtn").textContent = t === "dark" ? "☾ 深色" : t === "light" ? "☀ 淺色" : "◐ 主題";
+  $("themeIcon").textContent = t === "dark" ? "☾" : t === "light" ? "☀" : "◐";
+  $("themeLabel").textContent = t === "dark" ? "深色" : t === "light" ? "淺色" : "主題";
 }
 let theme = "auto";
 try { theme = localStorage.getItem(THEME_KEY) || "auto"; } catch { /* ignore */ }
