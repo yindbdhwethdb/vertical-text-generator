@@ -76,7 +76,7 @@ header.topbar {
   .layout { grid-template-columns: minmax(21rem, 26rem) 1fr; align-items: start; padding-bottom: 2rem; }
   .stage { position: sticky; top: 4.6rem; order: 2; }
   .controls { order: 1; }
-  .preview-scroll { max-height: calc(100dvh - 13rem); }
+  .preview-scroll { height: calc(100dvh - 12.5rem); min-height: 20rem; }
 }
 @media (max-width: 57.99rem) {
   .stage { position: sticky; top: 3.9rem; z-index: 20; }
@@ -107,7 +107,7 @@ input[type="color"] {
   border: 1px solid var(--border); border-radius: 10px; background: var(--surface); cursor: pointer;
 }
 input[type="range"] { width: 100%; min-height: var(--target); margin: 0; cursor: pointer; }
-input[type="checkbox"][switch] { width: 1.4rem; height: 1.4rem; accent-color: var(--accent); cursor: pointer; flex: none; }
+input[type="checkbox"][switch] { width: 2rem; height: 1.5rem; accent-color: var(--accent); cursor: pointer; flex: none; }
 .switch-row { display: flex; align-items: center; gap: .6rem; min-height: var(--target); cursor: pointer; font-size: .95rem; }
 .row { display: flex; gap: .7rem; }
 .row > * { flex: 1; min-width: 0; }
@@ -145,7 +145,7 @@ input[type="checkbox"][switch] { width: 1.4rem; height: 1.4rem; accent-color: va
 .preview-scroll {
   overflow: auto; overscroll-behavior: contain;
   display: grid; place-items: start center;
-  max-height: 52dvh; min-height: 12rem;
+  height: 52dvh; min-height: 14rem;
   padding: .7rem; border-radius: 10px;
   background:
     radial-gradient(circle, color-mix(in srgb, var(--muted) 35%, transparent) 1px, transparent 1.4px) 0 0 / 18px 18px,
@@ -390,8 +390,8 @@ const els = {
 const SAMPLE = "春眠不覺曉，處處聞啼鳥。夜來風雨聲，花落知多少。\nHello, world! 這是 mixed 排版 test 2026。\nDon't panic；數字 3.14 與 words 同行，標點、格式皆自然。\n（括號）「引號」《書名》— 旋轉後仍成直排韻律。";
 const DEFAULTS = {
   text: SAMPLE, width: 900, height: 1200, scale: 2, format: "png",
-  fontFamily: "caoshu", fontSize: 84, lineHeight: 1.15, letterSpacing: 1,
-  padding: 72, align: "start", bg: "#f5f0e1", fg: "#1a1a1a",
+  fontFamily: "caoshu", fontSize: 68, lineHeight: 1.1, letterSpacing: 1,
+  padding: 64, align: "start", bg: "#f5f0e1", fg: "#1a1a1a",
   autoContrast: true, autoFit: false,
 };
 const SIZE_PRESETS = [
