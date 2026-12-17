@@ -73,13 +73,14 @@ header.topbar {
 .app { container: app / inline-size; max-width: 1500px; margin: 0 auto; }
 .layout { display: grid; gap: 1rem; padding: 1rem max(1rem, env(safe-area-inset-right, 0px)) 7.5rem max(1rem, env(safe-area-inset-left, 0px)); }
 @container app (min-width: 58rem) {
-  .layout { grid-template-columns: minmax(21rem, 26rem) 1fr; align-items: start; padding-bottom: 2rem; }
+  .layout { grid-template-columns: minmax(23rem, 34rem) 1fr; align-items: start; padding-bottom: 2rem; }
   .stage { position: sticky; top: 4.6rem; order: 2; }
   .controls { order: 1; }
   .preview-scroll { height: calc(100dvh - 12.5rem); min-height: 20rem; }
 }
 @media (max-width: 57.99rem) {
-  .stage { position: sticky; top: 3.9rem; z-index: 20; }
+  .stage { position: sticky; top: 7rem; z-index: 20; }
+  .preview-scroll { height: 44dvh; }
 }
 .controls { display: grid; gap: .8rem; align-content: start; }
 details.panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0 1rem; }
