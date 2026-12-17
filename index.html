@@ -79,7 +79,15 @@ header.topbar {
     height: calc(100dvh - 3.7rem - 5.6rem);
     display: flex; flex-direction: column;
   }
-  .layout .controls { order: 1; }
+  .layout #sidebar {
+    position: sticky; top: 3.7rem; order: 1; min-width: 0;
+    height: calc(100dvh - 3.7rem - 5.6rem); overflow-y: auto;
+    overscroll-behavior: contain; padding: 0 .25rem 1rem 0;
+    transform: none; visibility: visible; width: auto;
+    background: transparent; border: none; box-shadow: none;
+  }
+  .layout .sidebar-head { display: none; }
+  body #sidebarTab { display: none; }
   .layout .preview-scroll { flex: 1 1 auto; height: auto; min-height: 0; }
 }
 @media (max-width: 57.99rem) {
@@ -90,7 +98,6 @@ header.topbar {
     display: flex; flex-direction: column;
   }
   .layout .preview-scroll { flex: 1 1 auto; height: auto; min-height: 0; }
-  .drawer-btn { display: inline-flex !important; }
   header.topbar { flex-wrap: nowrap; gap: .45rem; }
   .topbar h1 { font-size: 1.05rem; white-space: nowrap; }
   .font-pill { min-width: 0; }
@@ -101,7 +108,6 @@ header.topbar {
   .output-size { display: none; }
   .font-pill progress { width: 3rem; }
 }
-.drawer-btn { display: none; align-items: center; min-height: 2.75rem; flex: none; }
 body.force-narrow .layout { padding-bottom: 6.4rem; grid-template-columns: 1fr; }
 body.force-narrow .layout .stage { order: 0; }
 body.force-narrow .layout .stage {
@@ -110,26 +116,46 @@ body.force-narrow .layout .stage {
   display: flex; flex-direction: column;
 }
 body.force-narrow .layout .preview-scroll { flex: 1 1 auto; height: auto; min-height: 0; }
-body.force-narrow .drawer-btn { display: inline-flex !important; }
-#drawerBackdrop {
+/* settings sidebar: shown on wide windows; on narrow windows it is a normal
+   off-canvas sidebar, closed by default, opened from the left-edge handle */
+#sidebarBackdrop {
   position: fixed; inset: 0; z-index: 65; background: rgb(0 0 0 / .45);
 }
-#drawerBackdrop[hidden] { display: none; }
-#controlsDrawer {
-  position: fixed; top: 0; right: 0; bottom: 0; z-index: 70;
+#sidebarBackdrop[hidden] { display: none; }
+#sidebar {
+  position: fixed; top: 0; left: 0; bottom: 0; z-index: 70;
   width: min(23rem, 92vw); overflow-y: auto; overscroll-behavior: contain;
-  background: var(--bg); border-left: 1px solid var(--border);
-  box-shadow: -12px 0 34px rgb(0 0 0 / .3);
+  background: var(--bg); border-right: 1px solid var(--border);
+  box-shadow: 12px 0 34px rgb(0 0 0 / .3);
   padding: .8rem .8rem calc(1rem + env(safe-area-inset-bottom, 0px));
-  transform: translateX(105%); visibility: hidden;
+  transform: translateX(-105%); visibility: hidden;
   transition: transform .25s ease, visibility .25s;
 }
-#controlsDrawer.open { transform: none; visibility: visible; }
-.drawer-head {
+#sidebar.open { transform: none; visibility: visible; }
+.sidebar-head {
   display: flex; align-items: center; justify-content: space-between;
   margin-bottom: .7rem; font-size: 1.05rem;
 }
-body.drawer-open { overflow: hidden; }
+body.sidebar-open { overflow: hidden; }
+#sidebarTab {
+  position: fixed; left: 0; top: 50%; transform: translateY(-50%); z-index: 60;
+  writing-mode: vertical-rl; letter-spacing: .2em;
+  min-width: 2.2rem; min-height: 6rem; padding: .8rem .3rem;
+  border: 1px solid var(--border); border-left: none;
+  border-radius: 0 12px 12px 0;
+  background: var(--surface); color: var(--text);
+  box-shadow: 4px 0 14px rgb(0 0 0 / .18);
+}
+body.force-narrow #sidebar {
+  position: fixed; top: 0; left: 0; bottom: 0; height: auto;
+  width: min(23rem, 92vw); background: var(--bg);
+  border-right: 1px solid var(--border); box-shadow: 12px 0 34px rgb(0 0 0 / .3);
+  padding: .8rem .8rem calc(1rem + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-105%); visibility: hidden;
+}
+body.force-narrow #sidebar.open { transform: none; visibility: visible; }
+body.force-narrow .sidebar-head { display: flex; }
+body.force-narrow #sidebarTab { display: block; }
 .edit-hint {
   position: absolute; z-index: 4; left: .9rem; top: 3.8rem;
   font-size: .8rem; color: var(--muted);
@@ -279,30 +305,10 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
 
 <div class="app">
 <main class="layout">
-  <section class="stage" aria-label="預覽">
-    <div class="stage-head">
-      <h2>即時預覽</h2>
-      <span class="output-size" id="outputSize"></span>
-      <span class="status" id="statusMsg" aria-live="polite"></span>
-      <span class="spacer"></span>
-      <button class="preset-btn drawer-btn" id="drawerBtn" type="button" aria-expanded="false" aria-controls="controlsDrawer">⚙ 設定</button>
+  <aside id="sidebar" aria-label="設定">
+    <div class="sidebar-head"><strong>設定</strong>
+      <button class="mini-btn" id="sidebarCloseBtn" type="button">✕ 關閉</button>
     </div>
-    <div class="preview-scroll" id="previewScroll">
-      <div class="fit-box" id="fitBox"><div class="render-box" id="renderBox" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-multiline="true" aria-label="圖像文字，可直接編輯" title="點這裡直接編輯文字；雙擊自動填滿；Alt+滾輪調整字體大小"></div></div>
-    </div>
-    <span class="edit-hint" aria-hidden="true">✎ 點圖直接編輯 · 雙擊填滿</span>
-    <div class="warning" id="warningBox" hidden>
-      <span id="warningText">文字超出圖像，部分內容未顯示。</span>
-      <button class="mini-btn" id="autoFitBtn" type="button">自動縮小字體</button>
-      <button class="mini-btn" id="warnCloseBtn" type="button" aria-label="關閉提示">✕</button>
-    </div>
-    <div class="suggest" id="suggestBox" hidden>
-      <span id="suggestText"></span>
-      <button class="mini-btn" id="amplifyBtn" type="button">自動放大填滿</button>
-      <button class="mini-btn" id="suggestCloseBtn" type="button" aria-label="關閉建議">✕</button>
-    </div>
-  </section>
-
   <div class="controls">
     <details class="panel" open>
       <summary>文字</summary>
@@ -409,15 +415,36 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
 
     <p class="hint">版面設定會自動記在本機，文字每次重新整理回到原始範例；「複製設定連結」可把目前文字與設定分享給別人打開。</p>
   </div>
+  </aside>
+  <section class="stage" aria-label="預覽">
+    <div class="stage-head">
+      <h2>即時預覽</h2>
+      <span class="output-size" id="outputSize"></span>
+      <span class="status" id="statusMsg" aria-live="polite"></span>
+      <span class="spacer"></span>
+    </div>
+    <div class="preview-scroll" id="previewScroll">
+      <div class="fit-box" id="fitBox"><div class="render-box" id="renderBox" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-multiline="true" aria-label="圖像文字，可直接編輯" title="點這裡直接編輯文字；雙擊自動填滿；Alt+滾輪調整字體大小"></div></div>
+    </div>
+    <span class="edit-hint" aria-hidden="true">✎ 點圖直接編輯 · 雙擊填滿</span>
+    <div class="warning" id="warningBox" hidden>
+      <span id="warningText">文字超出圖像，部分內容未顯示。</span>
+      <button class="mini-btn" id="autoFitBtn" type="button">自動縮小字體</button>
+      <button class="mini-btn" id="warnCloseBtn" type="button" aria-label="關閉提示">✕</button>
+    </div>
+    <div class="suggest" id="suggestBox" hidden>
+      <span id="suggestText"></span>
+      <button class="mini-btn" id="amplifyBtn" type="button">自動放大填滿</button>
+      <button class="mini-btn" id="suggestCloseBtn" type="button" aria-label="關閉建議">✕</button>
+    </div>
+  </section>
+
 </main>
 </div>
 
-<div id="drawerBackdrop" hidden></div>
-<aside id="controlsDrawer" aria-label="設定">
-  <div class="drawer-head"><strong>設定</strong>
-    <button class="mini-btn" id="drawerCloseBtn" type="button">✕ 關閉</button>
-  </div>
-</aside>
+<div id="sidebarBackdrop" hidden></div>
+<button id="sidebarTab" type="button" aria-expanded="false" aria-controls="sidebar"
+  aria-label="開啟設定側欄" title="設定">設定</button>
 
 <nav class="actionbar" aria-label="匯出">
   <button id="downloadBtn" class="primary" type="button">⬇ 下載圖片</button>
@@ -428,7 +455,7 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
 <dialog class="help" id="helpDialog" aria-labelledby="helpTitle">
   <h2 id="helpTitle">使用說明</h2>
   <ul>
-    <li>直接點圖上的文字就能編輯（雙擊自動填滿、<kbd>Alt</kbd>+滾輪調字體大小）；窄視窗時其他設定收在右側「⚙ 設定」抽屜裡。所有改動預覽<strong>立即</strong>更新，不用再按「生成」。</li>
+    <li>直接點圖上的文字就能編輯（雙擊自動填滿、<kbd>Alt</kbd>+滾輪調字體大小）；設定在左側欄：寬視窗常駐顯示，窄視窗預設收起，點左緣「設定」把手打開。所有改動預覽<strong>立即</strong>更新，不用再按「生成」。</li>
     <li>預覽永遠自動適應螢幕、盡量放大整張看得見；匯出是完整尺寸。</li>
     <li>文字放不下時會提示自動縮小；有空位時會建議自動放大填滿。也可開啟自動調整開關，兩者都自動做。</li>
     <li><kbd>Ctrl</kbd>+<kbd>Enter</kbd>（Mac：<kbd>⌘</kbd>+<kbd>Enter</kbd>）下載圖片。</li>
@@ -959,45 +986,33 @@ els.previewScroll.addEventListener("wheel", (e) => {
   queueRender();
 }, { passive: false });
 
-/* ---- narrow window: controls live in a show/hide sidebar drawer ---- */
+/* ---- settings sidebar: shown wide, off-canvas closed-by-default narrow ---- */
 const narrowMQ = window.matchMedia("(max-width: 57.99rem)");
 const forcedUI = new URLSearchParams(location.search).get("ui");
-const isNarrow = () => forcedUI === "narrow" || (forcedUI !== "wide" && narrowMQ.matches);
-const controlsEl = document.querySelector(".controls");
-const layoutEl = document.querySelector(".layout");
-const drawerEl = $("controlsDrawer");
-const backdropEl = $("drawerBackdrop");
-function openDrawer() {
-  drawerEl.classList.add("open");
+document.body.classList.toggle("force-narrow", forcedUI === "narrow");
+const sidebarEl = $("sidebar");
+const backdropEl = $("sidebarBackdrop");
+function openSidebar() {
+  sidebarEl.classList.add("open");
   backdropEl.hidden = false;
-  document.body.classList.add("drawer-open");
-  $("drawerBtn").setAttribute("aria-expanded", "true");
-  $("drawerCloseBtn").focus();
+  document.body.classList.add("sidebar-open");
+  $("sidebarTab").setAttribute("aria-expanded", "true");
+  $("sidebarCloseBtn").focus();
 }
-function closeDrawer(refocus = true) {
-  if (!drawerEl.classList.contains("open")) return;
-  drawerEl.classList.remove("open");
+function closeSidebar(refocus = true) {
+  if (!sidebarEl.classList.contains("open")) return;
+  sidebarEl.classList.remove("open");
   backdropEl.hidden = true;
-  document.body.classList.remove("drawer-open");
-  $("drawerBtn").setAttribute("aria-expanded", "false");
-  if (refocus) $("drawerBtn").focus();
+  document.body.classList.remove("sidebar-open");
+  $("sidebarTab").setAttribute("aria-expanded", "false");
+  if (refocus) $("sidebarTab").focus();
 }
-function placeControls() {
-  document.body.classList.toggle("force-narrow", forcedUI === "narrow");
-  if (isNarrow()) {
-    if (controlsEl.parentElement !== drawerEl) drawerEl.append(controlsEl);
-  } else {
-    closeDrawer(false);
-    if (controlsEl.parentElement !== layoutEl) layoutEl.append(controlsEl);
-  }
-  queueRender();
-}
-narrowMQ.addEventListener("change", placeControls);
-$("drawerBtn").addEventListener("click", openDrawer);
-$("drawerCloseBtn").addEventListener("click", () => closeDrawer());
-backdropEl.addEventListener("click", () => closeDrawer());
+narrowMQ.addEventListener("change", () => { closeSidebar(false); queueRender(); });
+$("sidebarTab").addEventListener("click", openSidebar);
+$("sidebarCloseBtn").addEventListener("click", () => closeSidebar());
+backdropEl.addEventListener("click", () => closeSidebar());
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") closeDrawer();
+  if (e.key === "Escape") closeSidebar();
 });
 
 /* ---- theme + help ---- */
@@ -1026,7 +1041,6 @@ if (!("command" in HTMLButtonElement.prototype)) {
 
 loadState();
 buildPresets();
-placeControls();
 syncControls();
 render();
 </script>
