@@ -734,9 +734,9 @@ function fitFontToImage(announce = true) {
 }
 let fitTimer = 0;
 function setFitState(mode, px) {
-  $("fitIconExpand").hidden = mode !== "expand";
-  $("fitIconShrink").hidden = mode !== "shrink";
-  $("fitIconDone").hidden = mode !== "done";
+  $("fitIconExpand").toggleAttribute("hidden", mode !== "expand");
+  $("fitIconShrink").toggleAttribute("hidden", mode !== "shrink");
+  $("fitIconDone").toggleAttribute("hidden", mode !== "done");
   els.fitBtn.classList.toggle("attention", mode === "shrink");
   els.fitBtn.disabled = mode === "done";
   const label = mode === "expand" ? `還有空位：自動放大字體至 ${px}px 填滿圖像`
