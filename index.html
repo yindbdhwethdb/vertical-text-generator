@@ -102,7 +102,8 @@ header.topbar {
   .font-pill progress { width: 3rem; }
 }
 .drawer-btn { display: none; align-items: center; min-height: 2.75rem; }
-body.force-narrow .layout { padding-bottom: 6.4rem; }
+body.force-narrow .layout { padding-bottom: 6.4rem; grid-template-columns: 1fr; }
+body.force-narrow .layout .stage { order: 0; }
 body.force-narrow .layout .stage {
   position: relative; top: auto; z-index: auto;
   height: calc(100dvh - 3.7rem - 6.4rem);
