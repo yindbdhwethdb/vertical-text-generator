@@ -83,9 +83,56 @@ header.topbar {
   .layout .preview-scroll { flex: 1 1 auto; height: auto; min-height: 0; }
 }
 @media (max-width: 57.99rem) {
-  .layout .stage { position: sticky; top: 7rem; z-index: 20; }
-  .layout .preview-scroll { height: 44dvh; }
+  .layout { padding-bottom: 6.4rem; }
+  .layout .stage {
+    position: relative; top: auto; z-index: auto;
+    height: calc(100dvh - 3.7rem - 6.4rem);
+    display: flex; flex-direction: column;
+  }
+  .layout .preview-scroll { flex: 1 1 auto; height: auto; min-height: 0; }
+  .drawer-btn { display: inline-flex !important; }
+  header.topbar { flex-wrap: nowrap; gap: .45rem; }
+  .topbar h1 { font-size: 1.05rem; white-space: nowrap; }
+  .font-pill { min-width: 0; }
+  .font-pill span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ghost-btn { padding: .4rem .55rem; white-space: nowrap; }
 }
+@media (max-width: 34rem) {
+  .output-size { display: none; }
+  .font-pill progress { width: 3rem; }
+}
+.drawer-btn { display: none; align-items: center; min-height: 2.75rem; }
+#drawerBackdrop {
+  position: fixed; inset: 0; z-index: 65; background: rgb(0 0 0 / .45);
+}
+#drawerBackdrop[hidden] { display: none; }
+#controlsDrawer {
+  position: fixed; top: 0; right: 0; bottom: 0; z-index: 70;
+  width: min(23rem, 92vw); overflow-y: auto; overscroll-behavior: contain;
+  background: var(--bg); border-left: 1px solid var(--border);
+  box-shadow: -12px 0 34px rgb(0 0 0 / .3);
+  padding: .8rem .8rem calc(1rem + env(safe-area-inset-bottom, 0px));
+  transform: translateX(105%); visibility: hidden;
+  transition: transform .25s ease, visibility .25s;
+}
+#controlsDrawer.open { transform: none; visibility: visible; }
+.drawer-head {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: .7rem; font-size: 1.05rem;
+}
+body.drawer-open { overflow: hidden; }
+.edit-hint {
+  position: absolute; z-index: 4; left: .9rem; top: 3.8rem;
+  font-size: .8rem; color: var(--muted);
+  background: color-mix(in srgb, var(--surface) 85%, transparent);
+  border: 1px solid var(--border); border-radius: 999px; padding: .15rem .6rem;
+  pointer-events: none;
+}
+.stage:has(.render-box:focus) .edit-hint { opacity: 0; }
+.render-box { cursor: text; }
+.render-box:focus { outline: 2px dashed var(--accent); outline-offset: -8px; }
+.render-box:empty::before { content: "點這裡輸入文字"; opacity: .45; }
+.render-box.exporting::before { content: none; }
 .controls { display: grid; gap: .8rem; align-content: start; }
 details.panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0 1rem; }
 details.panel > summary {
@@ -229,6 +276,7 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
       <span class="output-size" id="outputSize"></span>
       <span class="status" id="statusMsg" aria-live="polite"></span>
       <span class="spacer"></span>
+      <button class="preset-btn drawer-btn" id="drawerBtn" type="button" aria-expanded="false" aria-controls="controlsDrawer">⚙ 設定</button>
       <div class="zoom-group" role="group" aria-label="預覽縮放">
         <button class="preset-btn" type="button" data-zoom="fit" aria-pressed="true">適應螢幕</button>
         <button class="preset-btn" type="button" data-zoom="1" aria-pressed="false">100%</button>
@@ -236,8 +284,9 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
       </div>
     </div>
     <div class="preview-scroll" id="previewScroll">
-      <div class="fit-box" id="fitBox"><div class="render-box" id="renderBox"></div></div>
+      <div class="fit-box" id="fitBox"><div class="render-box" id="renderBox" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-multiline="true" aria-label="圖像文字，可直接編輯" title="點這裡直接編輯文字；雙擊自動填滿；Alt+滾輪調整字體大小"></div></div>
     </div>
+    <span class="edit-hint" aria-hidden="true">✎ 點圖直接編輯 · 雙擊填滿</span>
     <div class="warning" id="warningBox" hidden>
       <span id="warningText">文字超出圖像，部分內容未顯示。</span>
       <button class="mini-btn" id="autoFitBtn" type="button">自動縮小字體</button>
@@ -371,6 +420,13 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
 </main>
 </div>
 
+<div id="drawerBackdrop" hidden></div>
+<aside id="controlsDrawer" aria-label="設定">
+  <div class="drawer-head"><strong>設定</strong>
+    <button class="mini-btn" id="drawerCloseBtn" type="button">✕ 關閉</button>
+  </div>
+</aside>
+
 <nav class="actionbar" aria-label="匯出">
   <button id="downloadBtn" class="primary" type="button">⬇ 下載圖片</button>
   <button id="copyBtn" type="button">複製圖片</button>
@@ -380,7 +436,7 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
 <dialog class="help" id="helpDialog" aria-labelledby="helpTitle">
   <h2 id="helpTitle">使用說明</h2>
   <ul>
-    <li>輸入文字或調整任何設定，預覽會<strong>立即</strong>更新，不用再按「生成」。</li>
+    <li>直接點圖上的文字就能編輯（雙擊自動填滿、<kbd>Alt</kbd>+滾輪調字體大小）；窄視窗時其他設定收在右側「⚙ 設定」抽屜裡。所有改動預覽<strong>立即</strong>更新，不用再按「生成」。</li>
     <li>預覽預設「適應螢幕」盡量放大整張看得見；也可切 100%／150%（可捲動）。匯出永遠是完整尺寸。</li>
     <li>文字放不下時會提示自動縮小；有空位時會建議自動放大填滿。也可開啟自動調整開關，兩者都自動做。</li>
     <li><kbd>Ctrl</kbd>+<kbd>Enter</kbd>（Mac：<kbd>⌘</kbd>+<kbd>Enter</kbd>）下載圖片。</li>
@@ -617,7 +673,7 @@ function applyBox() {
   b.style.background = state.bg;
   b.style.color = effectiveFg();
   b.style.textAlign = state.align;
-  if (b.textContent !== state.text) b.textContent = state.text;
+  if (document.activeElement !== b && b.textContent !== state.text) b.textContent = state.text;
 }
 function fitPreview() {
   const availW = Math.max(160, els.previewScroll.clientWidth - 16);
@@ -756,11 +812,19 @@ async function renderBlob(format = state.format) {
   if (typeof htmlToImage === "undefined") throw new Error("匯出元件尚未載入，請稍候再試。");
   if (state.fontFamily === "caoshu") await fontReady;
   render();
-  const canvas = await htmlToImage.toCanvas(els.renderBox, {
+  els.renderBox.classList.add("exporting");
+  els.renderBox.removeAttribute("contenteditable");
+  let canvas;
+  try {
+    canvas = await htmlToImage.toCanvas(els.renderBox, {
     width: state.width, height: state.height,
     pixelRatio: state.scale, backgroundColor: state.bg,
-    style: { transform: "none", margin: "0" },
-  });
+      style: { transform: "none", margin: "0" },
+    });
+  } finally {
+    els.renderBox.classList.remove("exporting");
+    els.renderBox.setAttribute("contenteditable", "plaintext-only");
+  }
   const mime = { png: "image/png", jpeg: "image/jpeg", webp: "image/webp" }[format];
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, mime, 0.92));
   if (!blob) throw new Error("瀏覽器不支援此格式，請改用 PNG。");
@@ -891,6 +955,72 @@ document.addEventListener("keydown", (e) => {
 });
 new ResizeObserver(queueRender).observe(els.previewScroll);
 
+/* ---- edit directly on the image ---- */
+els.renderBox.addEventListener("input", () => {
+  let t = els.renderBox.innerText.replace(/\u00a0/g, " ");
+  if (t.endsWith("\n")) t = t.slice(0, -1);
+  state.text = t;
+  els.text.value = t;
+  queueRender();
+});
+els.renderBox.addEventListener("blur", queueRender);
+els.renderBox.addEventListener("paste", (e) => {
+  e.preventDefault();
+  const text = (e.clipboardData || window.clipboardData).getData("text/plain");
+  document.execCommand("insertText", false, text);
+});
+els.renderBox.addEventListener("dblclick", (e) => {
+  e.preventDefault();
+  fitFontToImage();
+  queueRender();
+});
+els.previewScroll.addEventListener("wheel", (e) => {
+  if (!e.altKey) return;
+  e.preventDefault();
+  state.fontSize = Math.min(240, Math.max(12, state.fontSize + (e.deltaY < 0 ? 2 : -2)));
+  els.fontSize.value = state.fontSize;
+  els.fontSizeRange.value = Math.min(240, Math.max(24, state.fontSize));
+  queueRender();
+}, { passive: false });
+
+/* ---- narrow window: controls live in a show/hide sidebar drawer ---- */
+const narrowMQ = window.matchMedia("(max-width: 57.99rem)");
+const controlsEl = document.querySelector(".controls");
+const layoutEl = document.querySelector(".layout");
+const drawerEl = $("controlsDrawer");
+const backdropEl = $("drawerBackdrop");
+function openDrawer() {
+  drawerEl.classList.add("open");
+  backdropEl.hidden = false;
+  document.body.classList.add("drawer-open");
+  $("drawerBtn").setAttribute("aria-expanded", "true");
+  $("drawerCloseBtn").focus();
+}
+function closeDrawer(refocus = true) {
+  if (!drawerEl.classList.contains("open")) return;
+  drawerEl.classList.remove("open");
+  backdropEl.hidden = true;
+  document.body.classList.remove("drawer-open");
+  $("drawerBtn").setAttribute("aria-expanded", "false");
+  if (refocus) $("drawerBtn").focus();
+}
+function placeControls() {
+  if (narrowMQ.matches) {
+    if (controlsEl.parentElement !== drawerEl) drawerEl.append(controlsEl);
+  } else {
+    closeDrawer(false);
+    if (controlsEl.parentElement !== layoutEl) layoutEl.append(controlsEl);
+  }
+  queueRender();
+}
+narrowMQ.addEventListener("change", placeControls);
+$("drawerBtn").addEventListener("click", openDrawer);
+$("drawerCloseBtn").addEventListener("click", () => closeDrawer());
+backdropEl.addEventListener("click", () => closeDrawer());
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") closeDrawer();
+});
+
 /* ---- theme + help ---- */
 const THEME_KEY = "vertical-text-theme";
 function applyTheme(t) {
@@ -913,6 +1043,7 @@ if (!("command" in HTMLButtonElement.prototype)) {
 
 loadState();
 buildPresets();
+placeControls();
 syncControls();
 render();
 </script>
