@@ -84,7 +84,7 @@ header.topbar {
   --sidebar-w: min(26rem, 92vw);
   width: var(--sidebar-w); flex: none; min-width: 0;
   position: sticky; top: 3.7rem;
-  height: calc(100dvh - 3.7rem - 5.6rem);
+  height: calc(100dvh - 3.7rem - 1.2rem);
   overflow-y: auto; overscroll-behavior: contain;
   padding: 0 .25rem 1rem 0;
   transition: margin-left .25s ease, visibility .25s;
@@ -96,7 +96,7 @@ body.sidebar-closed #sidebar {
 .layout .stage {
   flex: 1 1 auto; min-width: 0;
   position: sticky; top: 3.7rem;
-  height: calc(100dvh - 3.7rem - 5.6rem);
+  height: calc(100dvh - 3.7rem - 1.2rem);
   display: flex; flex-direction: column;
 }
 .layout .preview-scroll { flex: 1 1 auto; height: auto; min-height: 0; }
@@ -104,19 +104,15 @@ body.sidebar-closed #sidebar {
   .layout { padding-bottom: 1rem; }
   #sidebar { --sidebar-w: min(23rem, 92vw); }
   .layout .stage { height: calc(100dvh - 3.7rem - 1.2rem); }
-  .actionbar { display: none; }
-  #sidebarActions { display: flex; gap: .5rem; margin-bottom: .8rem; }
-  #sidebarActions button { flex: 1 1 0; width: auto; min-height: 2.75rem; padding-inline: .4rem; }
-  #sidebarActions .btn-label { display: inline; }
   header.topbar { flex-wrap: nowrap; gap: .45rem; }
   .topbar h1 { display: none; }
+  .fit-btn[data-state="done"] { display: none; }
   .font-pill { min-width: 0; }
   .font-pill span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ghost-btn { padding: .4rem .55rem; white-space: nowrap; }
 
   .btn-label { display: none; }
   .icon-btn { min-width: var(--target); padding-inline: .55rem; }
-  .actionbar .icon-btn { flex: none; width: 3.6rem; }
   .font-pill #fontStatus { display: none; }
   .output-size { display: none; }
   .font-pill.ready::before { content: "✓"; font-weight: 700; }
@@ -137,14 +133,10 @@ body.sidebar-closed #sidebar {
 body.force-narrow .layout { padding-bottom: 1rem; }
 body.force-narrow #sidebar { --sidebar-w: min(23rem, 92vw); }
 body.force-narrow .layout .stage { height: calc(100dvh - 3.7rem - 1.2rem); }
-body.force-narrow .actionbar { display: none; }
-body.force-narrow #sidebarActions { display: flex; gap: .5rem; margin-bottom: .8rem; }
-body.force-narrow #sidebarActions button { flex: 1 1 0; width: auto; min-height: 2.75rem; padding-inline: .4rem; }
-body.force-narrow #sidebarActions .btn-label { display: inline; }
 body.force-narrow .topbar h1 { display: none; }
+body.force-narrow .fit-btn[data-state="done"] { display: none; }
 body.force-narrow .btn-label { display: none; }
 body.force-narrow .icon-btn { min-width: var(--target); padding-inline: .55rem; }
-body.force-narrow .actionbar .icon-btn { flex: none; width: 3.6rem; }
 body.force-narrow .font-pill #fontStatus { display: none; }
 body.force-narrow .output-size { display: none; }
 body.force-narrow .font-pill.ready::before { content: "✓"; font-weight: 700; }
@@ -157,7 +149,8 @@ body.force-narrow #sidebar {
   transform: none; transition: transform .25s ease, visibility .25s;
 }
 body.force-narrow.sidebar-closed #sidebar { margin-left: 0; transform: translateX(-105%); }
-#sidebarActions { display: none; }
+#sidebarActions { display: flex; gap: .5rem; margin-bottom: .8rem; }
+#sidebarActions .btn-label { display: none; }
 #sidebarBackdrop { position: fixed; inset: 0; z-index: 65; background: rgb(0 0 0 / .45); }
 #sidebarBackdrop[hidden] { display: none; }
 .edit-hint {
@@ -257,20 +250,13 @@ input[type="checkbox"][switch] { width: 2rem; height: 1.5rem; accent-color: var(
 .fit-btn.attention { border-color: var(--warn-text); color: var(--warn-text); }
 .fit-btn:disabled { opacity: .55; cursor: default; }
 .fit-btn svg[hidden] { display: none !important; } /* exactly one of the 3 icons */
-.actionbar {
-  position: fixed; z-index: 40; left: 0; right: 0; bottom: 0;
-  display: flex; gap: .55rem; flex-wrap: nowrap; justify-content: center; max-width: 100vw;
-  padding: .65rem max(.8rem, env(safe-area-inset-right, 0px)) calc(.65rem + env(safe-area-inset-bottom, 0px)) max(.8rem, env(safe-area-inset-left, 0px));
-  background: color-mix(in srgb, var(--bg) 90%, transparent);
-  backdrop-filter: blur(10px); border-top: 1px solid var(--border);
-}
-.actionbar button, #sidebarActions button {
-  flex: 1 1 7rem; max-width: 13rem; min-height: 3.1rem;
+#sidebarActions button {
+  flex: 1 1 0; width: auto; min-height: 2.75rem;
   border-radius: 999px; border: 1px solid var(--border);
-  background: var(--surface); color: var(--text); font-weight: 600; padding: .55rem .8rem;
+  background: var(--surface); color: var(--text); font-weight: 600; padding: .4rem;
 }
-.actionbar button.primary, #sidebarActions button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
-.actionbar button:disabled, #sidebarActions button:disabled { opacity: .55; cursor: wait; }
+#sidebarActions button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+#sidebarActions button:disabled { opacity: .55; cursor: wait; }
 .status { font-size: .88rem; color: var(--muted); margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .status.error { color: var(--warn-text); }
 dialog.help {
@@ -284,7 +270,7 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
 @media (forced-colors: active) {
-  .preset-btn[aria-pressed="true"], .actionbar button.primary { forced-color-adjust: none; }
+  .preset-btn[aria-pressed="true"] { forced-color-adjust: none; }
   .fit-box { box-shadow: none; border: 1px solid CanvasText; }
 }
 </style>
@@ -320,7 +306,11 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
 <div class="app">
 <main class="layout">
   <aside id="sidebar" aria-label="設定">
-    <div id="sidebarActions" aria-label="匯出"></div>
+    <div id="sidebarActions" aria-label="匯出">
+  <button id="downloadBtn" class="primary icon-btn" type="button" aria-label="下載圖片" title="下載圖片"><svg class="btn-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4.5-4.5M12 15 7.5 10.5M4 19h16"/></svg><span class="btn-label">下載圖片</span></button>
+  <button id="copyBtn" class="icon-btn" type="button" aria-label="複製圖片" title="複製圖片"><svg class="btn-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg><span class="btn-label">複製圖片</span></button>
+  <button id="copyLinkBtn" class="icon-btn" type="button" aria-label="複製設定連結" title="複製設定連結"><svg class="btn-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1.2 1.2"/><path d="M14 10a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1.2-1.2"/></svg><span class="btn-label">複製設定連結</span></button>
+    </div>
   <div class="controls">
     <details class="panel" open>
       <summary>文字</summary>
@@ -440,11 +430,6 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
 
 
 <div id="sidebarBackdrop" hidden></div>
-<nav class="actionbar" aria-label="匯出">
-  <button id="downloadBtn" class="primary icon-btn" type="button" aria-label="下載圖片" title="下載圖片"><svg class="btn-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4.5-4.5M12 15 7.5 10.5M4 19h16"/></svg><span class="btn-label">下載圖片</span></button>
-  <button id="copyBtn" class="icon-btn" type="button" aria-label="複製圖片" title="複製圖片"><svg class="btn-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg><span class="btn-label">複製圖片</span></button>
-  <button id="copyLinkBtn" class="icon-btn" type="button" aria-label="複製設定連結" title="複製設定連結"><svg class="btn-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1.2 1.2"/><path d="M14 10a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1.2-1.2"/></svg><span class="btn-label">複製設定連結</span></button>
-</nav>
 
 <dialog class="help" id="helpDialog" aria-labelledby="helpTitle">
   <h2 id="helpTitle">使用說明</h2>
@@ -748,6 +733,7 @@ function setFitState(mode, px) {
   $("fitIconDone").toggleAttribute("hidden", mode !== "done");
   els.fitBtn.classList.toggle("attention", mode === "shrink");
   els.fitBtn.disabled = mode === "done";
+  els.fitBtn.dataset.state = mode;
   const label = mode === "expand"
     ? (px ? `還有空位：自動放大字體至 ${px}px 填滿圖像` : "自動放大字體填滿圖像")
     : mode === "shrink" ? "文字超出圖像：自動縮小字體"
@@ -996,15 +982,10 @@ function setSidebar(open) {
 $("sidebarBackdrop").addEventListener("click", () => setSidebar(false));
 $("sidebarToggle").addEventListener("click", () =>
   setSidebar(document.body.classList.contains("sidebar-closed")));
-function placeActions() {
-  const target = isNarrowUI() ? $("sidebarActions") : document.querySelector(".actionbar");
-  for (const id of ["downloadBtn", "copyBtn", "copyLinkBtn"]) target.append($(id));
-}
-narrowMQ.addEventListener("change", () => { placeActions(); setSidebar(!isNarrowUI()); });
+narrowMQ.addEventListener("change", () => setSidebar(!isNarrowUI()));
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") setSidebar(false);
 });
-placeActions();
 setSidebar(!isNarrowUI());
 
 /* ---- theme + help ---- */
