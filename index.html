@@ -240,17 +240,12 @@ input[type="checkbox"][switch] { width: 2rem; height: 1.5rem; accent-color: var(
   writing-mode: vertical-rl; text-orientation: mixed;
   white-space: pre-wrap; overflow-wrap: break-word; overflow: hidden;
 }
-.warning, .suggest {
-  position: absolute; z-index: 5; left: 50%; bottom: .9rem; transform: translateX(-50%);
-  width: max-content; max-width: calc(100% - 1.6rem);
-  display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; justify-content: center;
-  border-radius: 999px; padding: .35rem .5rem .35rem 1rem; font-size: .92rem;
-  box-shadow: 0 8px 28px rgb(0 0 0 / .3);
+.fit-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 2.75rem; min-height: 2.75rem; padding: .35rem; flex: none;
 }
-.warning { background: var(--warn-bg); color: var(--warn-text); }
-.suggest { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
-.warning[hidden], .suggest[hidden] { display: none; }
-.warning .mini-btn, .suggest .mini-btn { border-color: currentColor; background: transparent; color: inherit; font-weight: 700; }
+.fit-btn.attention { border-color: var(--warn-text); color: var(--warn-text); }
+.fit-btn:disabled { opacity: .55; cursor: default; }
 .actionbar {
   position: fixed; z-index: 40; left: 0; right: 0; bottom: 0;
   display: flex; gap: .55rem; flex-wrap: nowrap; justify-content: center; max-width: 100vw;
@@ -416,6 +411,12 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
   <section class="stage" aria-label="預覽">
     <div class="stage-head">
       <h2>即時預覽</h2>
+      <button class="mini-btn fit-btn" id="fitBtn" type="button"
+        aria-label="自動調整字體填滿圖像" title="自動調整字體填滿圖像">
+        <svg id="fitIconExpand" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg>
+        <svg id="fitIconShrink" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5"/></svg>
+        <svg id="fitIconDone" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="m4.5 12.5 5 5 10-11"/></svg>
+      </button>
       <span class="output-size" id="outputSize"></span>
       <span class="status" id="statusMsg" aria-live="polite"></span>
       <span class="spacer"></span>
@@ -424,16 +425,6 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
       <div class="fit-box" id="fitBox"><div class="render-box" id="renderBox" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-multiline="true" aria-label="圖像文字，可直接編輯" title="點這裡直接編輯文字；雙擊自動填滿；Alt+滾輪調整字體大小"></div></div>
     </div>
     <span class="edit-hint" aria-hidden="true">✎ 點圖直接編輯 · 雙擊填滿</span>
-    <div class="warning" id="warningBox" hidden>
-      <span id="warningText">文字超出圖像，部分內容未顯示。</span>
-      <button class="mini-btn" id="autoFitBtn" type="button">自動縮小字體</button>
-      <button class="mini-btn" id="warnCloseBtn" type="button" aria-label="關閉提示">✕</button>
-    </div>
-    <div class="suggest" id="suggestBox" hidden>
-      <span id="suggestText"></span>
-      <button class="mini-btn" id="amplifyBtn" type="button">自動放大填滿</button>
-      <button class="mini-btn" id="suggestCloseBtn" type="button" aria-label="關閉建議">✕</button>
-    </div>
   </section>
 
 </main>
@@ -452,7 +443,7 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
   <ul>
     <li>直接點圖上的文字就能編輯（雙擊自動填滿、<kbd>Alt</kbd>+滾輪調字體大小）；設定在左側欄，頂欄左上角圖示開關（寬視窗預設顯示、窄視窗預設收起）。所有改動預覽<strong>立即</strong>更新，不用再按「生成」。</li>
     <li>預覽永遠自動適應螢幕、盡量放大整張看得見；匯出是完整尺寸。</li>
-    <li>文字放不下時會提示自動縮小；有空位時會建議自動放大填滿。也可開啟自動調整開關，兩者都自動做。</li>
+    <li>「即時預覽」旁的圖示按鈕會依狀態變化：有空位顯示放大、放不下顯示縮小、剛好填滿顯示✓，點一下自動調整。也可開啟自動調整開關，兩者都自動做。</li>
     <li><kbd>Ctrl</kbd>+<kbd>Enter</kbd>（Mac：<kbd>⌘</kbd>+<kbd>Enter</kbd>）下載圖片。</li>
     <li>版面設定自動保存在本機瀏覽器，文字每次重新整理回到原始範例；複製設定連結可分享目前的文字與版面。</li>
     <li>草書字體約 2.4 MB，首次載入時先以系統字體預覽，載入完成自動換上；匯出會等字體就緒。</li>
@@ -471,7 +462,7 @@ const els = {
   bg: $("bgColorInput"), fg: $("fgColorInput"),
   autoContrast: $("autoContrastSwitch"), autoFit: $("autoFitSwitch"),
   renderBox: $("renderBox"), fitBox: $("fitBox"), previewScroll: $("previewScroll"),
-  warning: $("warningBox"), warningText: $("warningText"), suggest: $("suggestBox"), suggestText: $("suggestText"), status: $("statusMsg"), outputSize: $("outputSize"),
+  fitBtn: $("fitBtn"), status: $("statusMsg"), outputSize: $("outputSize"),
   charCount: $("charCount"), contrastHint: $("contrastHint"),
   download: $("downloadBtn"), copy: $("copyBtn"),
   fontPill: $("fontPill"), fontStatus: $("fontStatus"), fontProgress: $("fontProgress"),
@@ -740,24 +731,29 @@ function fitFontToImage(announce = true) {
   applyBox();
   return !isOverflowing();
 }
-let suggestTimer = 0;
-function scheduleSuggestion() {
-  clearTimeout(suggestTimer);
-  els.suggest.hidden = true;
-  if (state.autoFit || !state.text.trim() || isOverflowing()) {
-    els.suggest.hidden = true;
-    return;
-  }
-  suggestTimer = setTimeout(() => {
-    if (state.autoFit || isOverflowing()) { els.suggest.hidden = true; return; }
-    if (dismissedFor === dismissKey()) return;
+let fitTimer = 0;
+function setFitState(mode, px) {
+  $("fitIconExpand").hidden = mode !== "expand";
+  $("fitIconShrink").hidden = mode !== "shrink";
+  $("fitIconDone").hidden = mode !== "done";
+  els.fitBtn.classList.toggle("attention", mode === "shrink");
+  els.fitBtn.disabled = mode === "done";
+  const label = mode === "expand" ? `還有空位：自動放大字體至 ${px}px 填滿圖像`
+    : mode === "shrink" ? "文字超出圖像：自動縮小字體"
+    : "字體已填滿圖像";
+  els.fitBtn.title = label;
+  els.fitBtn.setAttribute("aria-label", label);
+}
+function scheduleFitState() {
+  clearTimeout(fitTimer);
+  if (state.autoFit || !state.text.trim()) { setFitState("done"); return; }
+  if (isOverflowing()) { setFitState("shrink"); return; }
+  setFitState("done");
+  fitTimer = setTimeout(() => {
+    if (state.autoFit || isOverflowing()) { scheduleFitState(); return; }
     const best = maxFittingFontSize();
-    if (best !== null && best >= state.fontSize + 4) {
-      els.suggestText.textContent = `還有空位：字體可放大至 ${best}px 填滿圖像。`;
-      els.suggest.hidden = false;
-    } else {
-      els.suggest.hidden = true;
-    }
+    if (best !== null && best >= state.fontSize + 4) setFitState("expand", best);
+    else setFitState("done");
   }, 350);
 }
 function render() {
@@ -770,8 +766,7 @@ function render() {
     if (sig !== autoFitSignature) { autoFitSignature = sig; fitFontToImage(false); }
   }
   fitPreview();
-  els.warning.hidden = !isOverflowing() || dismissedFor === dismissKey();
-  scheduleSuggestion();
+  scheduleFitState();
   els.outputSize.textContent =
     `輸出 ${Math.round(state.width * state.scale)} × ${Math.round(state.height * state.scale)} px · ${state.format.toUpperCase()}`;
   const chars = [...state.text.replace(/\s/g, "")].length;
@@ -927,12 +922,7 @@ $("sampleBtn").addEventListener("click", () => {
   setStatus("已回到範例文字與預設版面。");
 });
 $("clearBtn").addEventListener("click", () => { state.text = ""; els.text.value = ""; queueRender(); els.text.focus(); });
-$("autoFitBtn").addEventListener("click", () => { fitFontToImage(); queueRender(); });
-$("amplifyBtn").addEventListener("click", () => { els.suggest.hidden = true; fitFontToImage(); queueRender(); });
-let dismissedFor = "";
-const dismissKey = () => [state.text, state.width, state.height, state.fontSize].join("|");
-$("warnCloseBtn").addEventListener("click", () => { dismissedFor = dismissKey(); els.warning.hidden = true; });
-$("suggestCloseBtn").addEventListener("click", () => { dismissedFor = dismissKey(); els.suggest.hidden = true; });
+els.fitBtn.addEventListener("click", () => { fitFontToImage(); queueRender(); });
 $("copyLinkBtn").addEventListener("click", async () => {
   const url = `${location.origin}${location.pathname}?${stateToQuery()}`;
   history.replaceState(null, "", url);
