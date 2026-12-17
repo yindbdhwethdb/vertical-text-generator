@@ -102,6 +102,14 @@ header.topbar {
   .font-pill progress { width: 3rem; }
 }
 .drawer-btn { display: none; align-items: center; min-height: 2.75rem; }
+body.force-narrow .layout { padding-bottom: 6.4rem; }
+body.force-narrow .layout .stage {
+  position: relative; top: auto; z-index: auto;
+  height: calc(100dvh - 3.7rem - 6.4rem);
+  display: flex; flex-direction: column;
+}
+body.force-narrow .layout .preview-scroll { flex: 1 1 auto; height: auto; min-height: 0; }
+body.force-narrow .drawer-btn { display: inline-flex !important; }
 #drawerBackdrop {
   position: fixed; inset: 0; z-index: 65; background: rgb(0 0 0 / .45);
 }
@@ -985,6 +993,8 @@ els.previewScroll.addEventListener("wheel", (e) => {
 
 /* ---- narrow window: controls live in a show/hide sidebar drawer ---- */
 const narrowMQ = window.matchMedia("(max-width: 57.99rem)");
+const forcedUI = new URLSearchParams(location.search).get("ui");
+const isNarrow = () => forcedUI === "narrow" || (forcedUI !== "wide" && narrowMQ.matches);
 const controlsEl = document.querySelector(".controls");
 const layoutEl = document.querySelector(".layout");
 const drawerEl = $("controlsDrawer");
@@ -1005,7 +1015,8 @@ function closeDrawer(refocus = true) {
   if (refocus) $("drawerBtn").focus();
 }
 function placeControls() {
-  if (narrowMQ.matches) {
+  document.body.classList.toggle("force-narrow", forcedUI === "narrow");
+  if (isNarrow()) {
     if (controlsEl.parentElement !== drawerEl) drawerEl.append(controlsEl);
   } else {
     closeDrawer(false);
