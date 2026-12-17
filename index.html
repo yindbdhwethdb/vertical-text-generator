@@ -733,13 +733,16 @@ function fitFontToImage(announce = true) {
   return !isOverflowing();
 }
 let fitTimer = 0;
+let fitMode = "expand";
 function setFitState(mode, px) {
+  fitMode = mode;
   $("fitIconExpand").toggleAttribute("hidden", mode !== "expand");
   $("fitIconShrink").toggleAttribute("hidden", mode !== "shrink");
   $("fitIconDone").toggleAttribute("hidden", mode !== "done");
   els.fitBtn.classList.toggle("attention", mode === "shrink");
   els.fitBtn.disabled = mode === "done";
-  const label = mode === "expand" ? `還有空位：自動放大字體至 ${px}px 填滿圖像`
+  const label = mode === "expand"
+    ? (px ? `還有空位：自動放大字體至 ${px}px 填滿圖像` : "自動放大字體填滿圖像")
     : mode === "shrink" ? "文字超出圖像：自動縮小字體"
     : "字體已填滿圖像";
   els.fitBtn.title = label;
@@ -749,7 +752,10 @@ function scheduleFitState() {
   clearTimeout(fitTimer);
   if (state.autoFit || !state.text.trim()) { setFitState("done"); return; }
   if (isOverflowing()) { setFitState("shrink"); return; }
-  setFitState("done");
+  // Never sit disabled while the exact target is computed (debounced):
+  // that swallowed the first enlarge click. Show expand, enabled, at once;
+  // the timer only refines the px / switches to done.
+  if (fitMode !== "expand") setFitState("expand");
   fitTimer = setTimeout(() => {
     if (state.autoFit || isOverflowing()) { scheduleFitState(); return; }
     const best = maxFittingFontSize();
