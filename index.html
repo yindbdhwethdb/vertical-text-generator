@@ -219,11 +219,9 @@ input[type="checkbox"][switch] { width: 2rem; height: 1.5rem; accent-color: var(
 .stage {
   min-width: 0;
   background: var(--surface); border: 1px solid var(--border);
-  border-radius: var(--radius); padding: .6rem; display: grid; gap: .5rem;
+  border-radius: var(--radius); padding: .45rem; display: grid; gap: 0;
 }
-.stage-head { display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; }
-.stage-head h2 { font-size: 1rem; margin: 0; }
-.output-size { font-size: .88rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.output-size { font-size: .88rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .preview-scroll {
   overflow: auto; overscroll-behavior: contain;
   display: grid; place-items: start center;
@@ -262,7 +260,7 @@ input[type="checkbox"][switch] { width: 2rem; height: 1.5rem; accent-color: var(
 }
 .actionbar button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
 .actionbar button:disabled { opacity: .55; cursor: wait; }
-.status { font-size: .88rem; color: var(--muted); margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.status { font-size: .88rem; color: var(--muted); margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .status.error { color: var(--warn-text); }
 dialog.help {
   max-width: min(34rem, calc(100vw - 2rem)); border: 1px solid var(--border);
@@ -302,6 +300,8 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
     <svg id="fitIconDone" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="m4.5 12.5 5 5 10-11"/></svg>
   </button>
   <span class="spacer"></span>
+  <span class="output-size" id="outputSize"></span>
+  <span class="status" id="statusMsg" aria-live="polite"></span>
   <button class="ghost-btn icon-btn" id="themeBtn" type="button" aria-label="切換深色／淺色模式" title="主題"><span class="btn-icon" id="uiThemeIcon" aria-hidden="true">◐</span><span class="btn-label" id="uiThemeLabel">主題</span></button>
   <button class="ghost-btn icon-btn" id="helpBtn" type="button" commandfor="helpDialog" command="show-modal" aria-label="說明" title="說明"><span class="btn-icon" aria-hidden="true">?</span><span class="btn-label">說明</span></button>
 </header>
@@ -417,12 +417,6 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
   </div>
   </aside>
   <section class="stage" aria-label="預覽">
-    <div class="stage-head">
-      <h2>即時預覽</h2>
-      <span class="output-size" id="outputSize"></span>
-      <span class="status" id="statusMsg" aria-live="polite"></span>
-      <span class="spacer"></span>
-    </div>
     <div class="preview-scroll" id="previewScroll">
       <div class="fit-box" id="fitBox"><div class="render-box" id="renderBox" contenteditable="plaintext-only" spellcheck="false" role="textbox" aria-multiline="true" aria-label="圖像文字，可直接編輯" title="點這裡直接編輯文字；Alt+滾輪調整字體大小"></div></div>
     </div>
