@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="傳統東亞豎排文字截圖生成器：即時預覽、自動適應螢幕、一鍵下載／複製／分享 PNG、JPEG 或 WebP 圖片。">
+<meta name="description" content="傳統東亞豎排文字截圖生成器：即時預覽、自動適應螢幕、一鍵下載／複製 PNG、JPEG 或 WebP 圖片。">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4efe4">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171512">
 <title>豎排截圖生成器</title>
@@ -37,7 +37,7 @@
 * { box-sizing: border-box; }
 html { scrollbar-gutter: stable; }
 body {
-  margin: 0;
+  margin: 0; overflow-x: clip;
   font-family: system-ui, -apple-system, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
   font-size: 16px; line-height: 1.5;
   background: var(--bg); color: var(--text);
@@ -73,7 +73,7 @@ header.topbar {
 .app { container: app / inline-size; max-width: 1500px; margin: 0 auto; }
 .layout { display: grid; gap: .8rem; padding: .7rem max(1rem, env(safe-area-inset-right, 0px)) 7.5rem max(1rem, env(safe-area-inset-left, 0px)); }
 @container app (min-width: 58rem) {
-  .layout { grid-template-columns: minmax(22rem, 28rem) 1fr; align-items: start; padding-bottom: 1rem; }
+  .layout { grid-template-columns: minmax(22rem, 28rem) minmax(0, 1fr); align-items: start; padding-bottom: 1rem; }
   .layout .stage {
     position: sticky; top: 3.7rem; order: 2;
     height: calc(100dvh - 3.7rem - 5.6rem);
@@ -142,8 +142,8 @@ body.drawer-open { overflow: hidden; }
 .render-box:focus { outline: 2px dashed var(--accent); outline-offset: -8px; }
 .render-box:empty::before { content: "點這裡輸入文字"; opacity: .45; }
 .render-box.exporting::before { content: none; }
-.controls { display: grid; gap: .8rem; align-content: start; }
-details.panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0 1rem; }
+.controls { display: grid; gap: .8rem; align-content: start; min-width: 0; }
+details.panel { min-width: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0 1rem; }
 details.panel > summary {
   min-height: var(--target); display: flex; align-items: center; gap: .5rem;
   font-weight: 700; cursor: pointer; list-style: none; padding: .4rem 0;
@@ -151,11 +151,12 @@ details.panel > summary {
 details.panel > summary::-webkit-details-marker { display: none; }
 details.panel > summary::after { content: "＋"; margin-left: auto; color: var(--muted); }
 details.panel[open] > summary::after { content: "－"; }
-.panel-body { display: grid; gap: .9rem; padding: .2rem 0 1rem; }
+.panel-body { display: grid; gap: .9rem; padding: .2rem 0 1rem; min-width: 0; }
 .hint { font-size: .85rem; color: var(--muted); margin: 0; }
 .field-label { display: block; font-size: .9rem; font-weight: 600; margin-bottom: .35rem; }
 textarea {
-  width: 100%; min-block-size: 5.5lh; max-block-size: 16lh; field-sizing: content;
+  width: 100%; max-inline-size: 100%; min-width: 0; overflow-wrap: anywhere;
+  min-block-size: 5.5lh; max-block-size: 16lh; field-sizing: content;
   padding: .7rem .8rem; border: 1px solid var(--border); border-radius: 10px;
   background: var(--surface); resize: vertical; font-size: 1rem;
 }
@@ -197,6 +198,7 @@ input[type="checkbox"][switch] { width: 2rem; height: 1.5rem; accent-color: var(
 .text-tools { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
 .text-tools .count { margin-left: auto; font-size: .85rem; color: var(--muted); }
 .stage {
+  min-width: 0;
   background: var(--surface); border: 1px solid var(--border);
   border-radius: var(--radius); padding: .6rem; display: grid; gap: .5rem;
 }
@@ -405,9 +407,6 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
       </div>
     </details>
 
-    <div class="text-tools">
-      <button class="mini-btn" id="copyLinkBtn" type="button">複製設定連結</button>
-    </div>
     <p class="hint">版面設定會自動記在本機，文字每次重新整理回到原始範例；「複製設定連結」可把目前文字與設定分享給別人打開。</p>
   </div>
 </main>
@@ -423,7 +422,7 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
 <nav class="actionbar" aria-label="匯出">
   <button id="downloadBtn" class="primary" type="button">⬇ 下載圖片</button>
   <button id="copyBtn" type="button">複製圖片</button>
-  <button id="shareBtn" type="button" hidden>分享圖片</button>
+  <button id="copyLinkBtn" type="button">複製設定連結</button>
 </nav>
 
 <dialog class="help" id="helpDialog" aria-labelledby="helpTitle">
@@ -452,7 +451,7 @@ const els = {
   renderBox: $("renderBox"), fitBox: $("fitBox"), previewScroll: $("previewScroll"),
   warning: $("warningBox"), warningText: $("warningText"), suggest: $("suggestBox"), suggestText: $("suggestText"), status: $("statusMsg"), outputSize: $("outputSize"),
   charCount: $("charCount"), contrastHint: $("contrastHint"),
-  download: $("downloadBtn"), copy: $("copyBtn"), share: $("shareBtn"),
+  download: $("downloadBtn"), copy: $("copyBtn"),
   fontPill: $("fontPill"), fontStatus: $("fontStatus"), fontProgress: $("fontProgress"),
 };
 const SAMPLE = "春眠不覺曉，處處聞啼鳥。夜來風雨聲，花落知多少。\nHello, world! 這是 mixed 排版 test 2026。\nDon't panic；數字 3.14 與 words 同行，標點、格式皆自然。\n（括號）「引號」《書名》— 旋轉後仍成直排韻律。";
@@ -482,6 +481,10 @@ const BG_PRESETS = [
   { name: "黛藍", value: "#22384f" }, { name: "黑板", value: "#1a1a1a" },
 ];
 const STORE_KEY = "vertical-text-generator-v2";
+const isDarkUI = () => document.documentElement.dataset.theme
+  ? document.documentElement.dataset.theme === "dark"
+  : window.matchMedia("(prefers-color-scheme: dark)").matches;
+const defaultState = () => ({ ...DEFAULTS, bg: isDarkUI() ? "#22384f" : "#f5f0e1" });
 let state = { ...DEFAULTS };
 let renderQueued = false;
 
@@ -526,6 +529,10 @@ function loadState() {
     if (q.has("ac")) fromUrl.autoContrast = q.get("ac") === "1";
     if (q.has("af")) fromUrl.autoFit = q.get("af") === "1";
     state = sanitize(fromUrl);
+  }
+  if (!q.has("bg")) {
+    if (isDarkUI() && state.bg === "#f5f0e1") state.bg = "#22384f";
+    else if (!isDarkUI() && state.bg === "#22384f") state.bg = "#f5f0e1";
   }
 }
 function stateToQuery() {
@@ -823,7 +830,7 @@ let exporting = false;
 async function withExport(label, fn) {
   if (exporting) return;
   exporting = true;
-  for (const b of [els.download, els.copy, els.share]) b.disabled = true;
+  for (const b of [els.download, els.copy]) b.disabled = true;
   setStatus(label);
   try {
     if (navigator.scheduler?.yield) await navigator.scheduler.yield();
@@ -832,7 +839,7 @@ async function withExport(label, fn) {
     setStatus("失敗：" + (err?.message || err), true);
   } finally {
     exporting = false;
-    for (const b of [els.download, els.copy, els.share]) b.disabled = false;
+    for (const b of [els.download, els.copy]) b.disabled = false;
   }
 }
 function downloadBlob(blob, format) {
@@ -861,17 +868,6 @@ els.copy.addEventListener("click", () => {
     setStatus("圖片已複製到剪貼板，可直接貼上。");
   });
 });
-if (navigator.canShare && navigator.share) els.share.hidden = false;
-els.share.addEventListener("click", () =>
-  withExport("正在生成圖片…", async () => {
-    const blob = await renderBlob();
-    const ext = state.format === "jpeg" ? "jpg" : state.format;
-    const file = new File([blob], `vertical-text-${timestamp()}.${ext}`, { type: blob.type });
-    if (!navigator.canShare({ files: [file] })) throw new Error("此裝置不支援分享圖片，請改用下載。");
-    await navigator.share({ files: [file], title: "豎排文字" });
-    setStatus("已開啟分享。");
-  }));
-
 /* ---- controls: everything is live ---- */
 els.text.addEventListener("input", () => { state.text = els.text.value; queueRender(); });
 const bindNumber = (input, prop) =>
@@ -903,7 +899,7 @@ $("swapBtn").addEventListener("click", () => {
   syncControls(); queueRender();
 });
 $("sampleBtn").addEventListener("click", () => {
-  state = { ...DEFAULTS };
+  state = defaultState();
   history.replaceState(null, "", location.pathname);
   syncControls(); queueRender();
   setStatus("已回到範例文字與預設版面。");
@@ -1017,6 +1013,10 @@ applyTheme(theme);
 $("themeBtn").addEventListener("click", () => {
   theme = theme === "auto" ? "dark" : theme === "dark" ? "light" : "auto";
   applyTheme(theme);
+  // default sheet follows the UI theme; other/custom themes are left alone
+  if (isDarkUI() && state.bg === "#f5f0e1") state.bg = "#22384f";
+  else if (!isDarkUI() && state.bg === "#22384f") state.bg = "#f5f0e1";
+  syncControls(); queueRender();
   try { localStorage.setItem(THEME_KEY, theme); } catch { /* ignore */ }
 });
 if (!("command" in HTMLButtonElement.prototype)) {
