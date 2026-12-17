@@ -241,10 +241,12 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
     <div class="warning" id="warningBox" hidden>
       <span id="warningText">文字超出圖像，部分內容未顯示。</span>
       <button class="mini-btn" id="autoFitBtn" type="button">自動縮小字體</button>
+      <button class="mini-btn" id="warnCloseBtn" type="button" aria-label="關閉提示">✕</button>
     </div>
     <div class="suggest" id="suggestBox" hidden>
       <span id="suggestText"></span>
       <button class="mini-btn" id="amplifyBtn" type="button">自動放大填滿</button>
+      <button class="mini-btn" id="suggestCloseBtn" type="button" aria-label="關閉建議">✕</button>
     </div>
   </section>
 
@@ -301,7 +303,7 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
         <div>
           <label class="field-label" for="fontSizeRange">字體大小</label>
           <div class="slider-row">
-            <input type="range" id="fontSizeRange" min="24" max="200" step="1">
+            <input type="range" id="fontSizeRange" min="24" max="240" step="1">
             <input type="number" id="fontSizeInput" min="12" max="240" step="1" aria-label="字體大小（px）">
           </div>
         </div>
@@ -563,7 +565,7 @@ function buildPresets() {
 function syncControls() {
   els.text.value = state.text;
   els.width.value = state.width; els.height.value = state.height;
-  els.fontSizeRange.value = Math.min(200, Math.max(24, state.fontSize));
+  els.fontSizeRange.value = Math.min(240, Math.max(24, state.fontSize));
   els.fontSize.value = state.fontSize;
   els.lineHeightRange.value = Math.min(2.4, state.lineHeight);
   els.lineHeight.value = state.lineHeight;
@@ -656,7 +658,7 @@ function fitFontToImage(announce = true) {
     const verb = target > state.fontSize ? "放大" : "縮小";
     state.fontSize = target;
     els.fontSize.value = target;
-    els.fontSizeRange.value = Math.min(200, Math.max(24, target));
+    els.fontSizeRange.value = Math.min(240, Math.max(24, target));
     if (announce) setStatus(best === null
       ? "文字太多，即使 12px 也放不下，請加大圖像或刪減文字。"
       : `字體已自動${verb}至 ${target}px，填滿圖像。`);
@@ -667,12 +669,14 @@ function fitFontToImage(announce = true) {
 let suggestTimer = 0;
 function scheduleSuggestion() {
   clearTimeout(suggestTimer);
+  els.suggest.hidden = true;
   if (state.autoFit || !state.text.trim() || isOverflowing()) {
     els.suggest.hidden = true;
     return;
   }
   suggestTimer = setTimeout(() => {
     if (state.autoFit || isOverflowing()) { els.suggest.hidden = true; return; }
+    if (dismissedFor === dismissKey()) return;
     const best = maxFittingFontSize();
     if (best !== null && best >= state.fontSize + 4) {
       els.suggestText.textContent = `還有空位：字體可放大至 ${best}px 填滿圖像。`;
@@ -692,7 +696,7 @@ function render() {
     if (sig !== autoFitSignature) { autoFitSignature = sig; fitFontToImage(false); }
   }
   fitPreview();
-  els.warning.hidden = !isOverflowing();
+  els.warning.hidden = !isOverflowing() || dismissedFor === dismissKey();
   scheduleSuggestion();
   els.outputSize.textContent =
     `輸出 ${Math.round(state.width * state.scale)} × ${Math.round(state.height * state.scale)} px · ${state.format.toUpperCase()}`;
@@ -857,6 +861,10 @@ $("sampleBtn").addEventListener("click", () => { state.text = SAMPLE; els.text.v
 $("clearBtn").addEventListener("click", () => { state.text = ""; els.text.value = ""; queueRender(); els.text.focus(); });
 $("autoFitBtn").addEventListener("click", () => { fitFontToImage(); queueRender(); });
 $("amplifyBtn").addEventListener("click", () => { els.suggest.hidden = true; fitFontToImage(); queueRender(); });
+let dismissedFor = "";
+const dismissKey = () => [state.text, state.width, state.height, state.fontSize].join("|");
+$("warnCloseBtn").addEventListener("click", () => { dismissedFor = dismissKey(); els.warning.hidden = true; });
+$("suggestCloseBtn").addEventListener("click", () => { dismissedFor = dismissKey(); els.suggest.hidden = true; });
 $("resetBtn").addEventListener("click", () => {
   state = { ...DEFAULTS };
   history.replaceState(null, "", location.pathname);
