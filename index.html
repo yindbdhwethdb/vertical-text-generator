@@ -49,7 +49,7 @@ button { cursor: pointer; }
 header.topbar {
   position: sticky; top: 0; z-index: 30;
   display: flex; align-items: center; gap: .75rem; flex-wrap: wrap;
-  padding: calc(.55rem + env(safe-area-inset-top, 0px)) max(1rem, env(safe-area-inset-right, 0px)) .55rem max(1rem, env(safe-area-inset-left, 0px));
+  padding: calc(.35rem + env(safe-area-inset-top, 0px)) max(1rem, env(safe-area-inset-right, 0px)) .55rem max(1rem, env(safe-area-inset-left, 0px));
   background: color-mix(in srgb, var(--bg) 88%, transparent);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--border);
@@ -71,12 +71,16 @@ header.topbar {
 }
 .ghost-btn:hover { background: var(--surface-2); }
 .app { container: app / inline-size; max-width: 1500px; margin: 0 auto; }
-.layout { display: grid; gap: 1rem; padding: 1rem max(1rem, env(safe-area-inset-right, 0px)) 7.5rem max(1rem, env(safe-area-inset-left, 0px)); }
+.layout { display: grid; gap: .8rem; padding: .7rem max(1rem, env(safe-area-inset-right, 0px)) 7.5rem max(1rem, env(safe-area-inset-left, 0px)); }
 @container app (min-width: 58rem) {
-  .layout { grid-template-columns: minmax(23rem, 34rem) 1fr; align-items: start; padding-bottom: 2rem; }
-  .stage { position: sticky; top: 4.6rem; order: 2; }
+  .layout { grid-template-columns: minmax(22rem, 28rem) 1fr; align-items: start; padding-bottom: 1rem; }
+  .stage {
+    position: sticky; top: 3.7rem; order: 2;
+    height: calc(100dvh - 3.7rem - 5.6rem);
+    display: flex; flex-direction: column;
+  }
   .controls { order: 1; }
-  .preview-scroll { height: calc(100dvh - 12.5rem); min-height: 20rem; }
+  .preview-scroll { flex: 1 1 auto; height: auto; min-height: 0; }
 }
 @media (max-width: 57.99rem) {
   .stage { position: sticky; top: 7rem; z-index: 20; }
@@ -138,7 +142,7 @@ input[type="checkbox"][switch] { width: 2rem; height: 1.5rem; accent-color: var(
 .text-tools .count { margin-left: auto; font-size: .85rem; color: var(--muted); }
 .stage {
   background: var(--surface); border: 1px solid var(--border);
-  border-radius: var(--radius); padding: .8rem; display: grid; gap: .65rem;
+  border-radius: var(--radius); padding: .6rem; display: grid; gap: .5rem;
 }
 .stage-head { display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; }
 .stage-head h2 { font-size: 1rem; margin: 0; }
@@ -147,7 +151,7 @@ input[type="checkbox"][switch] { width: 2rem; height: 1.5rem; accent-color: var(
   overflow: auto; overscroll-behavior: contain;
   display: grid; place-items: start center;
   height: 52dvh; min-height: 14rem;
-  padding: .7rem; border-radius: 10px;
+  padding: .45rem; border-radius: 10px;
   background:
     radial-gradient(circle, color-mix(in srgb, var(--muted) 35%, transparent) 1px, transparent 1.4px) 0 0 / 18px 18px,
     var(--surface-2);
@@ -160,13 +164,19 @@ input[type="checkbox"][switch] { width: 2rem; height: 1.5rem; accent-color: var(
   writing-mode: vertical-rl; text-orientation: mixed;
   white-space: pre-wrap; overflow-wrap: break-word; overflow: hidden;
 }
-.warning {
-  display: flex; align-items: center; gap: .7rem; flex-wrap: wrap;
-  background: var(--warn-bg); color: var(--warn-text);
-  border-radius: 10px; padding: .55rem .8rem; font-size: .92rem;
+.warning, .suggest {
+  position: absolute; z-index: 5; left: 50%; bottom: .9rem; transform: translateX(-50%);
+  width: max-content; max-width: calc(100% - 1.6rem);
+  display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; justify-content: center;
+  border-radius: 999px; padding: .35rem .5rem .35rem 1rem; font-size: .92rem;
+  box-shadow: 0 8px 28px rgb(0 0 0 / .3);
 }
-.warning[hidden] { display: none; }
-.warning .mini-btn { border-color: currentColor; background: transparent; color: inherit; font-weight: 700; }
+.warning { background: var(--warn-bg); color: var(--warn-text); }
+.suggest { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+.warning[hidden], .suggest[hidden] { display: none; }
+.warning .mini-btn, .suggest .mini-btn { border-color: currentColor; background: transparent; color: inherit; font-weight: 700; }
+.zoom-group { display: inline-flex; gap: .35rem; }
+.zoom-group .preset-btn { flex: none; min-height: 2.75rem; padding: .3rem .75rem; }
 .actionbar {
   position: fixed; z-index: 40; left: 0; right: 0; bottom: 0;
   display: flex; gap: .55rem; flex-wrap: wrap; justify-content: center;
@@ -181,7 +191,7 @@ input[type="checkbox"][switch] { width: 2rem; height: 1.5rem; accent-color: var(
 }
 .actionbar button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
 .actionbar button:disabled { opacity: .55; cursor: wait; }
-.status { min-height: 1.5em; font-size: .9rem; color: var(--muted); margin: 0; }
+.status { font-size: .88rem; color: var(--muted); margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .status.error { color: var(--warn-text); }
 dialog.help {
   max-width: min(34rem, calc(100vw - 2rem)); border: 1px solid var(--border);
@@ -217,19 +227,25 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
     <div class="stage-head">
       <h2>即時預覽</h2>
       <span class="output-size" id="outputSize"></span>
+      <span class="status" id="statusMsg" aria-live="polite"></span>
       <span class="spacer"></span>
-      <label class="switch-row" for="fitSwitch">適應螢幕
-        <input type="checkbox" switch id="fitSwitch" checked>
-      </label>
+      <div class="zoom-group" role="group" aria-label="預覽縮放">
+        <button class="preset-btn" type="button" data-zoom="fit" aria-pressed="true">適應螢幕</button>
+        <button class="preset-btn" type="button" data-zoom="1" aria-pressed="false">100%</button>
+        <button class="preset-btn" type="button" data-zoom="1.5" aria-pressed="false">150%</button>
+      </div>
     </div>
     <div class="preview-scroll" id="previewScroll">
       <div class="fit-box" id="fitBox"><div class="render-box" id="renderBox"></div></div>
     </div>
     <div class="warning" id="warningBox" hidden>
-      <span>文字超出圖像，部分內容未顯示。</span>
+      <span id="warningText">文字超出圖像，部分內容未顯示。</span>
       <button class="mini-btn" id="autoFitBtn" type="button">自動縮小字體</button>
     </div>
-    <p class="status" id="statusMsg" aria-live="polite"></p>
+    <div class="suggest" id="suggestBox" hidden>
+      <span id="suggestText"></span>
+      <button class="mini-btn" id="amplifyBtn" type="button">自動放大填滿</button>
+    </div>
   </section>
 
   <div class="controls">
@@ -290,7 +306,7 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
           </div>
         </div>
         <label class="switch-row" for="autoFitSwitch">
-          <input type="checkbox" switch id="autoFitSwitch">自動縮小字體，確保全部文字放得下
+          <input type="checkbox" switch id="autoFitSwitch">自動調整字體填滿圖像（放不下縮小、有空位放大）
         </label>
         <div>
           <label class="field-label" for="lineHeightRange">列距（列與列的距離）</label>
@@ -363,8 +379,8 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
   <h2 id="helpTitle">使用說明</h2>
   <ul>
     <li>輸入文字或調整任何設定，預覽會<strong>立即</strong>更新，不用再按「生成」。</li>
-    <li>預覽預設「適應螢幕」整張看得見；關掉開關可看 100% 原尺寸（可捲動）。匯出永遠是完整尺寸。</li>
-    <li>文字放不下時會出現提示，可一鍵自動縮小字體，或開啟自動縮小開關。</li>
+    <li>預覽預設「適應螢幕」盡量放大整張看得見；也可切 100%／150%（可捲動）。匯出永遠是完整尺寸。</li>
+    <li>文字放不下時會提示自動縮小；有空位時會建議自動放大填滿。也可開啟自動調整開關，兩者都自動做。</li>
     <li><kbd>Ctrl</kbd>+<kbd>Enter</kbd>（Mac：<kbd>⌘</kbd>+<kbd>Enter</kbd>）下載圖片。</li>
     <li>設定自動保存在本機瀏覽器；複製設定連結可分享目前的文字與版面。</li>
     <li>草書字體約 2.4 MB，首次載入時先以系統字體預覽，載入完成自動換上；匯出會等字體就緒。</li>
@@ -381,9 +397,9 @@ const els = {
   letterSpacingRange: $("letterSpacingRange"), letterSpacing: $("letterSpacingInput"),
   paddingRange: $("paddingRange"), padding: $("paddingInput"),
   align: $("alignSelect"), bg: $("bgColorInput"), fg: $("fgColorInput"),
-  autoContrast: $("autoContrastSwitch"), autoFit: $("autoFitSwitch"), fit: $("fitSwitch"),
+  autoContrast: $("autoContrastSwitch"), autoFit: $("autoFitSwitch"),
   renderBox: $("renderBox"), fitBox: $("fitBox"), previewScroll: $("previewScroll"),
-  warning: $("warningBox"), status: $("statusMsg"), outputSize: $("outputSize"),
+  warning: $("warningBox"), warningText: $("warningText"), suggest: $("suggestBox"), suggestText: $("suggestText"), status: $("statusMsg"), outputSize: $("outputSize"),
   charCount: $("charCount"), contrastHint: $("contrastHint"),
   download: $("downloadBtn"), copy: $("copyBtn"), share: $("shareBtn"),
   fontPill: $("fontPill"), fontStatus: $("fontStatus"), fontProgress: $("fontProgress"),
@@ -569,9 +585,22 @@ function syncControls() {
 </script>
 <script>
 "use strict";
+let zoomMode = "fit";
+const textRange = document.createRange();
 function isOverflowing() {
   const b = els.renderBox;
-  return b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1;
+  if (!state.text.trim()) return false;
+  // scrollWidth misses overflow past the left edge (vertical-rl columns grow
+  // leftwards), so measure the text itself against the padding box.
+  textRange.selectNodeContents(b);
+  const t = textRange.getBoundingClientRect();
+  const r = b.getBoundingClientRect();
+  if (!t.width && !t.height) return false;
+  const scale = r.width / state.width || 1;
+  const pad = state.padding * scale;
+  const tol = 1.5;
+  return t.left < r.left + pad - tol || t.right > r.right - pad + tol ||
+         t.top < r.top + pad - tol || t.bottom > r.bottom - pad + tol;
 }
 function applyBox() {
   const b = els.renderBox;
@@ -589,41 +618,82 @@ function applyBox() {
   if (b.textContent !== state.text) b.textContent = state.text;
 }
 function fitPreview() {
-  const availW = Math.max(200, els.previewScroll.clientWidth - 24);
-  const availH = Math.max(200, els.previewScroll.clientHeight - 24);
-  const scale = els.fit.checked
-    ? Math.min(1, availW / state.width, availH / state.height)
-    : 1;
+  const availW = Math.max(160, els.previewScroll.clientWidth - 16);
+  const availH = Math.max(160, els.previewScroll.clientHeight - 16);
+  // "fit" scales up as well as down: the sheet always fills the preview area.
+  const scale = zoomMode === "fit"
+    ? Math.min(availW / state.width, availH / state.height)
+    : Number(zoomMode);
   els.fitBox.style.width = Math.round(state.width * scale) + "px";
   els.fitBox.style.height = Math.round(state.height * scale) + "px";
   els.renderBox.style.transform = scale === 1 ? "none" : `scale(${scale})`;
 }
-function autoFitFontSize() {
-  applyBox();
-  if (!isOverflowing()) return true;
-  let lo = 12, hi = state.fontSize, best = null;
+function fitsAt(size) {
+  els.renderBox.style.fontSize = size + "px";
+  return !isOverflowing();
+}
+function maxFittingFontSize() {
+  if (!state.text.trim()) return null;
+  let lo = 12, hi = 240, best = null;
   while (lo <= hi) {
     const mid = Math.floor((lo + hi) / 2);
-    els.renderBox.style.fontSize = mid + "px";
-    if (isOverflowing()) hi = mid - 1;
-    else { best = mid; lo = mid + 1; }
+    if (fitsAt(mid)) { best = mid; lo = mid + 1; }
+    else hi = mid - 1;
   }
-  if (best !== null && best !== state.fontSize) {
-    state.fontSize = best;
-    els.fontSize.value = best;
-    els.fontSizeRange.value = Math.min(200, Math.max(24, best));
-    setStatus(`字體已自動縮小至 ${best}px，全部文字放得下。`);
+  if (best === null) { applyBox(); return null; }
+  // wrapping can be slightly non-monotonic; walk to the true edge
+  while (best < 240 && fitsAt(best + 1)) best++;
+  while (best > 12 && !fitsAt(best)) best--;
+  applyBox();
+  return best;
+}
+let autoFitSignature = "";
+function fitFontToImage(announce = true) {
+  applyBox();
+  const best = maxFittingFontSize();
+  const target = best === null ? 12 : best;
+  if (target !== state.fontSize) {
+    const verb = target > state.fontSize ? "放大" : "縮小";
+    state.fontSize = target;
+    els.fontSize.value = target;
+    els.fontSizeRange.value = Math.min(200, Math.max(24, target));
+    if (announce) setStatus(best === null
+      ? "文字太多，即使 12px 也放不下，請加大圖像或刪減文字。"
+      : `字體已自動${verb}至 ${target}px，填滿圖像。`);
   }
   applyBox();
   return !isOverflowing();
+}
+let suggestTimer = 0;
+function scheduleSuggestion() {
+  clearTimeout(suggestTimer);
+  if (state.autoFit || !state.text.trim() || isOverflowing()) {
+    els.suggest.hidden = true;
+    return;
+  }
+  suggestTimer = setTimeout(() => {
+    if (state.autoFit || isOverflowing()) { els.suggest.hidden = true; return; }
+    const best = maxFittingFontSize();
+    if (best !== null && best >= state.fontSize + 4) {
+      els.suggestText.textContent = `還有空位：字體可放大至 ${best}px 填滿圖像。`;
+      els.suggest.hidden = false;
+    } else {
+      els.suggest.hidden = true;
+    }
+  }, 350);
 }
 function render() {
   renderQueued = false;
   state = sanitize(state);
   applyBox();
-  if (state.autoFit) autoFitFontSize();
+  if (state.autoFit) {
+    const sig = [state.text, state.width, state.height, state.lineHeight,
+      state.letterSpacing, state.padding, state.fontFamily, state.align].join("|");
+    if (sig !== autoFitSignature) { autoFitSignature = sig; fitFontToImage(false); }
+  }
   fitPreview();
   els.warning.hidden = !isOverflowing();
+  scheduleSuggestion();
   els.outputSize.textContent =
     `輸出 ${Math.round(state.width * state.scale)} × ${Math.round(state.height * state.scale)} px · ${state.format.toUpperCase()}`;
   const chars = [...state.text.replace(/\s/g, "")].length;
@@ -772,14 +842,21 @@ els.autoContrast.addEventListener("change", () => {
   queueRender();
 });
 els.autoFit.addEventListener("change", () => { state.autoFit = els.autoFit.checked; queueRender(); });
-els.fit.addEventListener("change", queueRender);
+document.querySelectorAll("[data-zoom]").forEach((btn) =>
+  btn.addEventListener("click", () => {
+    zoomMode = btn.dataset.zoom;
+    document.querySelectorAll("[data-zoom]").forEach((b) =>
+      b.setAttribute("aria-pressed", String(b === btn)));
+    queueRender();
+  }));
 $("swapBtn").addEventListener("click", () => {
   [state.width, state.height] = [state.height, state.width];
   syncControls(); queueRender();
 });
 $("sampleBtn").addEventListener("click", () => { state.text = SAMPLE; els.text.value = SAMPLE; queueRender(); els.text.focus(); });
 $("clearBtn").addEventListener("click", () => { state.text = ""; els.text.value = ""; queueRender(); els.text.focus(); });
-$("autoFitBtn").addEventListener("click", () => { autoFitFontSize(); queueRender(); });
+$("autoFitBtn").addEventListener("click", () => { fitFontToImage(); queueRender(); });
+$("amplifyBtn").addEventListener("click", () => { els.suggest.hidden = true; fitFontToImage(); queueRender(); });
 $("resetBtn").addEventListener("click", () => {
   state = { ...DEFAULTS };
   history.replaceState(null, "", location.pathname);
