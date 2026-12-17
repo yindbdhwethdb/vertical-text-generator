@@ -70,6 +70,7 @@ header.topbar {
   border: 1px solid var(--border); background: var(--surface); color: var(--text);
 }
 .ghost-btn:hover { background: var(--surface-2); }
+.sidebar-toggle { display: inline-flex; align-items: center; justify-content: center; padding: .45rem; flex: none; }
 .app { container: app / inline-size; max-width: 1500px; margin: 0 auto; }
 .layout { display: grid; gap: .8rem; padding: .7rem max(1rem, env(safe-area-inset-right, 0px)) 7.5rem max(1rem, env(safe-area-inset-left, 0px)); }
 @container app (min-width: 58rem) {
@@ -87,7 +88,8 @@ header.topbar {
     background: transparent; border: none; box-shadow: none;
   }
   .layout .sidebar-head { display: none; }
-  body #sidebarTab { display: none; }
+  body:not(.force-narrow).sidebar-hidden .layout { grid-template-columns: minmax(0, 1fr); }
+  body:not(.force-narrow).sidebar-hidden #sidebar { display: none; }
   .layout .preview-scroll { flex: 1 1 auto; height: auto; min-height: 0; }
 }
 @media (max-width: 57.99rem) {
@@ -117,7 +119,7 @@ body.force-narrow .layout .stage {
 }
 body.force-narrow .layout .preview-scroll { flex: 1 1 auto; height: auto; min-height: 0; }
 /* settings sidebar: shown on wide windows; on narrow windows it is a normal
-   off-canvas sidebar, closed by default, opened from the left-edge handle */
+   off-canvas sidebar, closed by default, toggled from the top-left icon */
 #sidebarBackdrop {
   position: fixed; inset: 0; z-index: 65; background: rgb(0 0 0 / .45);
 }
@@ -137,15 +139,6 @@ body.force-narrow .layout .preview-scroll { flex: 1 1 auto; height: auto; min-he
   margin-bottom: .7rem; font-size: 1.05rem;
 }
 body.sidebar-open { overflow: hidden; }
-#sidebarTab {
-  position: fixed; left: 0; top: 50%; transform: translateY(-50%); z-index: 60;
-  writing-mode: vertical-rl; letter-spacing: .2em;
-  min-width: 2.2rem; min-height: 6rem; padding: .8rem .3rem;
-  border: 1px solid var(--border); border-left: none;
-  border-radius: 0 12px 12px 0;
-  background: var(--surface); color: var(--text);
-  box-shadow: 4px 0 14px rgb(0 0 0 / .18);
-}
 body.force-narrow #sidebar {
   position: fixed; top: 0; left: 0; bottom: 0; height: auto;
   width: min(23rem, 92vw); background: var(--bg);
@@ -155,7 +148,6 @@ body.force-narrow #sidebar {
 }
 body.force-narrow #sidebar.open { transform: none; visibility: visible; }
 body.force-narrow .sidebar-head { display: flex; }
-body.force-narrow #sidebarTab { display: block; }
 .edit-hint {
   position: absolute; z-index: 4; left: .9rem; top: 3.8rem;
   font-size: .8rem; color: var(--muted);
@@ -293,6 +285,14 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
 </head>
 <body>
 <header class="topbar">
+  <button class="ghost-btn sidebar-toggle" id="sidebarToggle" type="button"
+    aria-expanded="true" aria-controls="sidebar" aria-label="開關設定側欄" title="設定側欄">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" aria-hidden="true">
+      <rect x="3" y="4" width="18" height="16" rx="2"/>
+      <line x1="9.5" y1="4" x2="9.5" y2="20"/>
+    </svg>
+  </button>
   <h1>豎排截圖生成器</h1>
   <span class="font-pill" id="fontPill" role="status">
     <span id="fontStatus">草書字體載入中…</span>
@@ -443,8 +443,6 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
 </div>
 
 <div id="sidebarBackdrop" hidden></div>
-<button id="sidebarTab" type="button" aria-expanded="false" aria-controls="sidebar"
-  aria-label="開啟設定側欄" title="設定">設定</button>
 
 <nav class="actionbar" aria-label="匯出">
   <button id="downloadBtn" class="primary" type="button">⬇ 下載圖片</button>
@@ -455,7 +453,7 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
 <dialog class="help" id="helpDialog" aria-labelledby="helpTitle">
   <h2 id="helpTitle">使用說明</h2>
   <ul>
-    <li>直接點圖上的文字就能編輯（雙擊自動填滿、<kbd>Alt</kbd>+滾輪調字體大小）；設定在左側欄：寬視窗常駐顯示，窄視窗預設收起，點左緣「設定」把手打開。所有改動預覽<strong>立即</strong>更新，不用再按「生成」。</li>
+    <li>直接點圖上的文字就能編輯（雙擊自動填滿、<kbd>Alt</kbd>+滾輪調字體大小）；設定在左側欄：寬視窗常駐顯示，窄視窗預設收起，點頂欄左上角圖示打開。所有改動預覽<strong>立即</strong>更新，不用再按「生成」。</li>
     <li>預覽永遠自動適應螢幕、盡量放大整張看得見；匯出是完整尺寸。</li>
     <li>文字放不下時會提示自動縮小；有空位時會建議自動放大填滿。也可開啟自動調整開關，兩者都自動做。</li>
     <li><kbd>Ctrl</kbd>+<kbd>Enter</kbd>（Mac：<kbd>⌘</kbd>+<kbd>Enter</kbd>）下載圖片。</li>
@@ -986,17 +984,26 @@ els.previewScroll.addEventListener("wheel", (e) => {
   queueRender();
 }, { passive: false });
 
-/* ---- settings sidebar: shown wide, off-canvas closed-by-default narrow ---- */
+/* ---- settings sidebar: top-left icon toggles it in both modes.
+   Wide: shown by default, hiding gives the preview the full width.
+   Narrow: off-canvas, closed by default. ---- */
 const narrowMQ = window.matchMedia("(max-width: 57.99rem)");
 const forcedUI = new URLSearchParams(location.search).get("ui");
 document.body.classList.toggle("force-narrow", forcedUI === "narrow");
+const isNarrowUI = () => forcedUI === "narrow" || (forcedUI !== "wide" && narrowMQ.matches);
 const sidebarEl = $("sidebar");
 const backdropEl = $("sidebarBackdrop");
+const sidebarVisible = () => isNarrowUI()
+  ? sidebarEl.classList.contains("open")
+  : !document.body.classList.contains("sidebar-hidden");
+function syncSidebarToggle() {
+  $("sidebarToggle").setAttribute("aria-expanded", String(sidebarVisible()));
+}
 function openSidebar() {
   sidebarEl.classList.add("open");
   backdropEl.hidden = false;
   document.body.classList.add("sidebar-open");
-  $("sidebarTab").setAttribute("aria-expanded", "true");
+  syncSidebarToggle();
   $("sidebarCloseBtn").focus();
 }
 function closeSidebar(refocus = true) {
@@ -1004,16 +1011,26 @@ function closeSidebar(refocus = true) {
   sidebarEl.classList.remove("open");
   backdropEl.hidden = true;
   document.body.classList.remove("sidebar-open");
-  $("sidebarTab").setAttribute("aria-expanded", "false");
-  if (refocus) $("sidebarTab").focus();
+  syncSidebarToggle();
+  if (refocus) $("sidebarToggle").focus();
 }
-narrowMQ.addEventListener("change", () => { closeSidebar(false); queueRender(); });
-$("sidebarTab").addEventListener("click", openSidebar);
+$("sidebarToggle").addEventListener("click", () => {
+  if (isNarrowUI()) {
+    if (sidebarEl.classList.contains("open")) closeSidebar(false);
+    else openSidebar();
+  } else {
+    document.body.classList.toggle("sidebar-hidden");
+    syncSidebarToggle();
+    queueRender();
+  }
+});
+narrowMQ.addEventListener("change", () => { closeSidebar(false); syncSidebarToggle(); queueRender(); });
 $("sidebarCloseBtn").addEventListener("click", () => closeSidebar());
 backdropEl.addEventListener("click", () => closeSidebar());
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") closeSidebar();
 });
+syncSidebarToggle();
 
 /* ---- theme + help ---- */
 const THEME_KEY = "vertical-text-theme";
