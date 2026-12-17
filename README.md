@@ -1,71 +1,103 @@
 # 豎排截圖生成器
 
-一個純前端、離線可用的傳統東亞豎排文字截圖生成工具。使用 CSS `writing-mode` 進行高質量排版，再通過 `html-to-image` 導出 PNG。
+一個純前端的傳統東亞豎排文字截圖生成工具。使用 CSS `writing-mode: vertical-rl`
+排版，再通過 `html-to-image` 匯出圖片。
 
-## 在線使用
+- **線上使用**：https://yindbdhwethdb.github.io/vertical-text-generator/
+- **本倉庫**：https://github.com/yindbdhwethdb/vertical-text-generator
+  （fork 自 [sujmao/vertical-text-generator](https://github.com/sujmao/vertical-text-generator)，
+  原站 https://sujmao.github.io/vertical-text-generator/ ）
 
-部署到 GitHub Pages 後，訪問倉庫對應的公網 URL 即可使用。
+## 怎麼用
+
+1. 輸入文字——預覽**即時**更新，不用再按「生成預覽」。
+2. 選尺寸、字體、間距、顏色；預覽預設「適應螢幕」整張看得見，
+   關掉開關可看 100% 原尺寸（可捲動），匯出永遠是完整尺寸。
+3. 按底部「下載圖片」／「複製圖片」／「分享圖片」（支援的裝置），
+   或按 `Ctrl`+`Enter`（Mac：`⌘`+`Enter`）下載。
+4. 設定自動記在本機；「複製設定連結」可把目前文字與版面分享給別人打開。
+
+## 功能
+
+- **即時預覽**：文字與所有設定改了立即反映；預覽自動縮放適應螢幕，
+  桌面版預覽固定在右側，手機版固定在上方，下載列固定在底部。
+- **傳統東亞豎排**：`writing-mode: vertical-rl` + `text-orientation: mixed`，
+  中文直立，英文／數字自動旋轉 90°，換行另起一列。
+- **尺寸**：1:1、4:3、3:4、9:16、A4 豎、長圖預設，寬高自定義、一鍵交換；
+  即時顯示輸出像素尺寸。
+- **字體**：草書（本地字體）／系統襯線／系統黑體；大小滑桿＋數字同步輸入。
+- **間距（標籤已更正）**：列距＝列與列的距離（`line-height`），
+  字距＝同一列字與字的距離（`letter-spacing`），另有邊距與上下位置。
+- **放不下自動處理**：溢出時出現提示，一鍵自動縮小字體；
+  也可開啟開關，每次改動自動縮到放得下為止。
+- **顏色**：六種背景主題（宣紙／白紙／米黃／竹青／黛藍／黑板）＋自定義
+  背景／文字色；文字色可自動配對，並即時顯示對比度。
+- **匯出**：PNG／JPEG／WebP，1×–4× 清晰度；下載（帶時間戳檔名）、
+  複製到剪貼板（PNG）、Web Share 分享圖片檔。
+- **記住設定**：`localStorage` 保存；設定也可編進 URL 分享。
+- **字體載入不擋畫面**：先以系統字體預覽，頂部顯示真實載入進度，
+  草書字體到達自動換上；匯出會等字體就緒，避免匯出成備用字體。
+  字體另提供 WOFF2 版（2.36 MB，原 TTF 7.60 MB，字形與 cmap 相同），
+  首次載入約快 69%。
+- **介面**：深色／淺色／跟隨系統、44px 觸控目標、可摺疊分區、
+  鍵盤與螢幕閱讀器支援（`aria-pressed`、即時狀態播報、原生開關與對話框）、
+  安全區（瀏海）內距、減少動態與強制色彩模式支援。
 
 ## 本地使用
 
 ```bash
-# 進入項目目錄
-cd your-repo-name
-
-# 啟動本地 HTTP 服務器（必須用 HTTP，不能直接用 file://）
 python -m http.server 8080
-
-# 瀏覽器訪問
-http://localhost:8080
+# 瀏覽器訪問 http://localhost:8080
 ```
 
-## 功能特點
-
-- **傳統東亞豎排**：CSS `writing-mode: vertical-rl` + `text-orientation: mixed`
-- **中英數混排**：中文直立，英文/數字自動旋轉 90°
-- **圖像尺寸調節**：預設 1:1、4:3、3:4、9:16、A4 豎版，支持自定義
-- **輸出清晰度**：1x ~ 4x 倍率可選
-- **背景主題**：護眼暖黃、白紙、米黃、黑板，支持自定義顏色
-- **字體大小 / 行間距 / 字間距**：預設值 + 自定義
-- **溢出檢查**：文字超出圖像尺寸時自動提示
-- **導出選項**：帶時間戳文件名下載，或複製圖片到剪貼板
-- **移動端優化**：窄屏下控制區置頂，無水平滾動
-- **完全離線**：所有資源（字體、截圖庫）均為本地文件
+必須用 HTTP/HTTPS，不能直接用 `file://`（瀏覽器會擋本地字體載入）。
 
 ## 文件說明
 
 | 文件 | 說明 |
 |------|------|
-| `index.html` | 主頁面，GitHub Pages 入口 |
+| `index.html` | 主頁面（介面、樣式、邏輯都在這一個檔案） |
 | `html-to-image.js` | 本地化的 `html-to-image` 截圖庫 |
-| `caoshu.ttf` | 本地草書字體文件 |
+| `caoshu.woff2` | 草書字體 WOFF2 版（優先載入） |
+| `caoshu.ttf` | 草書字體原檔（備用） |
 | `README.md` | 本說明文件 |
 
-## 注意事項
+## 預設設置
 
-1. **必須通過 HTTP/HTTPS 訪問**：由於瀏覽器安全策略，本地字體文件無法通過 `file://` 協議加載。本地測試請使用 HTTP 服務器。
-2. **字體加載**：首次打開會加載 `caoshu.ttf`（約 7.6 MB），請稍等字體加載完成後再生成預覽。
-3. **複製到剪貼板**：需要瀏覽器支持 Clipboard API，部分舊版瀏覽器可能不支持。
-4. **下載文件名**：自動命名為 `vertical-text-YYYYMMDD-HHMMSS.png`。
+- 圖像尺寸：900 × 1200（3:4 豎版），清晰度 2×，PNG
+- 字體：草書 84px，列距 1.15，字距 1px，邊距 72px，靠上
+- 背景：宣紙 #F5F0E1，文字色自動配對
 
-## GitHub Pages 部署步驟
+## 更新紀錄
 
-1. 將本目錄所有文件上傳到 GitHub 倉庫。
-2. 進入倉庫 **Settings → Pages**。
-3. **Source** 選擇 **Deploy from a branch**，分支選擇 `main`，文件夾選擇 `/ (root)`。
-4. 保存後等待幾分鐘，GitHub 會生成公網 URL。
+- **2026-12-18** —— fork 後依 Modern Web Guidance 全面改版（見下節）：
+  即時預覽＋適應螢幕縮放（原版須按「生成預覽」且預覽為原尺寸捲動）、
+  固定預覽與底部匯出列、滑桿與數字同步、更正列距／字距標籤
+  （原版兩者標反）、溢出一鍵／自動縮小字體、字體選擇、邊距與上下位置、
+  六種主題＋對比度提示、PNG／JPEG／WebP 與分享圖片、設定保存與分享連結、
+  字體非阻塞載入＋進度（WOFF2 2.36 MB 取代 7.60 MB TTF 優先載入）、
+  深色模式、44px 觸控目標、無障礙與安全區支援。
 
-## 技術說明
+## 使用的 Google skill：Modern Web Guidance
 
-- 不使用 CDN，不依賴外部網絡。
-- 不使用 FontFace API 動態創建字體，避免與 CSS `@font-face` 名稱衝突。
-- 使用 `document.fonts.load()` 等待字體就緒後再啟用生成按鈕。
+**Modern Web Guidance** agent skill（Google／Chrome 官方）：
 
-## 默認設置
-
-- 圖像尺寸：900 × 1200（3:4 豎版）
-- 清晰度：2x
-- 字體大小：84px
-- 行間距：1.0
-- 字間距：1px
-- 背景色：#F5F0E1（護眼暖黃）
+- 文件：https://developer.chrome.com/docs/modern-web-guidance
+- 原始碼：https://github.com/GoogleChrome/modern-web-guidance
+- 用法：`npx -y modern-web-guidance@latest search "<use case>"` 搜尋指南，
+  `npx -y modern-web-guidance@latest retrieve "<guide-id>"` 取得指南全文，
+  `npx -y modern-web-guidance@latest legacy-scan .` 掃描舊寫法；
+  本站執行時以 `DISABLE_TELEMETRY=1` 關閉遙測，CLI 版本 1.0.5。
+- 本站檢索並落實的指南：`responsive-design`（容器查詢、`dvh`、流體字級）、
+  `form-factor-adaptation`（44px 觸控目標、安全區內距）、
+  `content-first-noise-reduction`（次要控制收進可摺疊分區）、
+  `accordion`（原生 `<details>`）、`dark-mode`（`color-scheme`＋`light-dark()`）、
+  `visually-stable-font-fallbacks`（`font-display: swap`＋`font-size-adjust: from-font`）、
+  `progress`（原生 `<progress>` 顯示字體載入）、
+  `switch`（原生 `<input type="checkbox" switch>`＋`accent-color`）、
+  `form-fields-automatically-fit-contents`（`field-sizing: content` 文字框）、
+  `brand-consistent-forms`（原生控制＋`accent-color`）、
+  `copy-button`（Clipboard API，含 Safari 的 Promise 寫法）、
+  `declarative-dialog-popover-control`（Invoker Commands 開關說明對話框，
+  不支援的瀏覽器保留 JS 備用——`legacy-scan` 唯一剩下的提示即此備用）。
+- `legacy-scan` 另指出以 `replaceChildren()` 取代 `innerHTML = ""` 清空節點，已照做。

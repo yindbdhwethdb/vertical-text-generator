@@ -2,562 +2,833 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="傳統東亞豎排文字截圖生成器：即時預覽、自動適應螢幕、一鍵下載／複製／分享 PNG、JPEG 或 WebP 圖片。">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4efe4">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171512">
 <title>豎排截圖生成器</title>
-<script src="html-to-image.js"></script>
+<link rel="preload" href="caoshu.woff2" as="font" type="font/woff2" crossorigin fetchpriority="high">
+<script src="html-to-image.js" defer></script>
 <style>
 @font-face {
-  font-family: 'CustomFont';
-  src: url('caoshu.ttf') format('truetype');
-  font-display: block;
+  font-family: "CustomFont";
+  src: url("caoshu.woff2") format("woff2"), url("caoshu.ttf") format("truetype");
+  font-display: swap;
 }
-
-* { box-sizing: border-box; margin: 0; padding: 0; }
-
-html, body {
-  overflow-x: hidden;
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f4efe4, #171512);
+  --surface: light-dark(#fffdf7, #221f1a);
+  --surface-2: light-dark(#efe8d8, #2c2822);
+  --text: light-dark(#211d16, #f2ecdf);
+  --muted: light-dark(#6d6455, #b8ad99);
+  --border: light-dark(#d8cfba, #453f34);
+  --accent: light-dark(#8a3324, #e08a6d);
+  --accent-text: light-dark(#fff8ec, #241611);
+  --focus: light-dark(#1457c8, #8ab8ff);
+  --warn-bg: light-dark(#fdeceb, #47211d);
+  --warn-text: light-dark(#8c1d12, #ffb4a6);
+  --target: 44px;
+  --radius: 14px;
+  accent-color: var(--accent);
 }
-
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+* { box-sizing: border-box; }
+html { scrollbar-gutter: stable; }
 body {
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  background: #e5e5e5;
-  font-size: 13px;
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  font-size: 16px; line-height: 1.5;
+  background: var(--bg); color: var(--text);
 }
-
-.container {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 10px;
-  max-width: 100%;
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+::selection { background: var(--accent); color: var(--accent-text); }
+header.topbar {
+  position: sticky; top: 0; z-index: 30;
+  display: flex; align-items: center; gap: .75rem; flex-wrap: wrap;
+  padding: calc(.55rem + env(safe-area-inset-top, 0px)) max(1rem, env(safe-area-inset-right, 0px)) .55rem max(1rem, env(safe-area-inset-left, 0px));
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
 }
-
-.controls {
-  background: #fff;
-  padding: 12px;
-  width: 100%;
-  order: -1;
+.topbar h1 { font-size: clamp(1.15rem, 1rem + 1.2vw, 1.5rem); margin: 0; letter-spacing: .08em; }
+.spacer { flex: 1; }
+.font-pill {
+  display: inline-flex; align-items: center; gap: .5rem;
+  font-size: .85rem; color: var(--muted);
+  border: 1px solid var(--border); border-radius: 999px; padding: .25rem .7rem;
+  background: var(--surface);
 }
-
-.stage {
-  background: #fff;
-  padding: 12px;
-  width: 100%;
+.font-pill progress { width: 6rem; height: .55rem; accent-color: var(--accent); }
+.font-pill.ready progress { display: none; }
+.ghost-btn {
+  min-height: var(--target); min-width: var(--target);
+  padding: .45rem .8rem; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
 }
-
-.stage h3 {
-  font-size: 12px;
-  margin-bottom: 6px;
-  color: #333;
-  font-weight: normal;
+.ghost-btn:hover { background: var(--surface-2); }
+.app { container: app / inline-size; max-width: 1500px; margin: 0 auto; }
+.layout { display: grid; gap: 1rem; padding: 1rem max(1rem, env(safe-area-inset-right, 0px)) 7.5rem max(1rem, env(safe-area-inset-left, 0px)); }
+@container app (min-width: 58rem) {
+  .layout { grid-template-columns: minmax(21rem, 26rem) 1fr; align-items: start; padding-bottom: 2rem; }
+  .stage { position: sticky; top: 4.6rem; order: 2; }
+  .controls { order: 1; }
+  .preview-scroll { max-height: calc(100dvh - 13rem); }
 }
-
-.preview-wrap {
-  overflow: auto;
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  min-height: 240px;
-  background: #f0f0f0;
-  padding: 8px;
+@media (max-width: 57.99rem) {
+  .stage { position: sticky; top: 3.9rem; z-index: 20; }
 }
-
-.render-box {
-  font-family: "CustomFont", "Songti SC", serif;
-  font-size: var(--font-size, 84px);
-  line-height: var(--line-height, 1.0);
-  letter-spacing: var(--letter-spacing, 1px);
-  color: var(--text-color, #1a1a1a);
-  background: var(--bg-color, #F5F0E1);
-  padding: 1em;
-  width: var(--box-width, 900px);
-  height: var(--box-height, 1200px);
-  writing-mode: vertical-rl;
-  text-orientation: mixed;
-  -webkit-writing-mode: vertical-rl;
-  -webkit-text-orientation: mixed;
-  white-space: pre-wrap;
-  overflow-wrap: break-word;
-  word-wrap: break-word;
-  overflow: hidden;
+.controls { display: grid; gap: .8rem; align-content: start; }
+details.panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0 1rem; }
+details.panel > summary {
+  min-height: var(--target); display: flex; align-items: center; gap: .5rem;
+  font-weight: 700; cursor: pointer; list-style: none; padding: .4rem 0;
 }
-
-label {
-  display: block;
-  margin-bottom: 8px;
-  font-size: 12px;
-  color: #333;
-}
-
-input, textarea, select {
-  display: block;
-  width: 100%;
-  margin-top: 2px;
-  padding: 5px 6px;
-  font-size: 12px;
-  border: 1px solid #bbb;
-  background: #fff;
-}
-
+details.panel > summary::-webkit-details-marker { display: none; }
+details.panel > summary::after { content: "＋"; margin-left: auto; color: var(--muted); }
+details.panel[open] > summary::after { content: "－"; }
+.panel-body { display: grid; gap: .9rem; padding: .2rem 0 1rem; }
+.hint { font-size: .85rem; color: var(--muted); margin: 0; }
+.field-label { display: block; font-size: .9rem; font-weight: 600; margin-bottom: .35rem; }
 textarea {
-  resize: vertical;
+  width: 100%; min-block-size: 5.5lh; max-block-size: 16lh; field-sizing: content;
+  padding: .7rem .8rem; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface); resize: vertical; font-size: 1rem;
 }
-
-button {
-  padding: 6px 8px;
-  font-size: 12px;
-  border: 1px solid #bbb;
-  background: #fff;
-  color: #333;
-  cursor: pointer;
+input[type="number"], select {
+  min-height: var(--target); width: 100%;
+  padding: .45rem .6rem; border: 1px solid var(--border); border-radius: 10px; background: var(--surface);
 }
-
-button:disabled {
-  background: #ddd;
-  color: #888;
-  cursor: not-allowed;
+input[type="color"] {
+  min-height: var(--target); width: 100%; padding: .25rem;
+  border: 1px solid var(--border); border-radius: 10px; background: var(--surface); cursor: pointer;
 }
-
-.row {
-  display: flex;
-  gap: 8px;
-}
-
-.row label {
-  flex: 1;
-}
-
-.preset-group {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-top: 3px;
-  margin-bottom: 6px;
-}
-
+input[type="range"] { width: 100%; min-height: var(--target); margin: 0; cursor: pointer; }
+input[type="checkbox"][switch] { width: 1.4rem; height: 1.4rem; accent-color: var(--accent); cursor: pointer; flex: none; }
+.switch-row { display: flex; align-items: center; gap: .6rem; min-height: var(--target); cursor: pointer; font-size: .95rem; }
+.row { display: flex; gap: .7rem; }
+.row > * { flex: 1; min-width: 0; }
+.slider-row { display: grid; grid-template-columns: 1fr 5.6rem; gap: .7rem; align-items: center; }
+.preset-group { display: flex; flex-wrap: wrap; gap: .45rem; }
 .preset-btn {
-  width: auto;
-  flex: 1 1 auto;
-  min-width: 44px;
-  padding: 4px 6px;
-  font-size: 11px;
+  flex: 1 1 auto; min-height: var(--target); min-width: var(--target);
+  padding: .45rem .7rem; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
 }
-
-.preset-btn.active {
-  background: #222;
-  color: #fff;
-  border-color: #222;
+.preset-btn:hover { background: var(--surface-2); }
+.preset-btn[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 700; }
+.swatch-btn {
+  flex: 1 1 4.6rem; min-height: var(--target);
+  display: inline-flex; align-items: center; gap: .45rem; justify-content: center;
+  padding: .4rem .55rem; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: .9rem;
 }
-
-.color-btn {
-  width: 26px;
-  height: 26px;
-  min-width: 26px;
-  padding: 0;
-  border: 1px solid #bbb;
+.swatch-btn .dot { width: 1.25rem; height: 1.25rem; border-radius: 50%; border: 1px solid var(--border); flex: none; }
+.swatch-btn[aria-pressed="true"] { outline: 2px solid var(--text); outline-offset: 1px; font-weight: 700; }
+.mini-btn {
+  min-height: var(--target); padding: .45rem .85rem; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
 }
-
-.color-btn.active {
-  outline: 2px solid #222;
-  outline-offset: 1px;
+.mini-btn:hover { background: var(--surface-2); }
+.text-tools { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.text-tools .count { margin-left: auto; font-size: .85rem; color: var(--muted); }
+.stage {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: .8rem; display: grid; gap: .65rem;
 }
-
-.primary-btn {
-  background: #222;
-  color: #fff;
-  border-color: #222;
-  width: 100%;
-  margin-top: 10px;
-  padding: 8px;
+.stage-head { display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; }
+.stage-head h2 { font-size: 1rem; margin: 0; }
+.output-size { font-size: .88rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.preview-scroll {
+  overflow: auto; overscroll-behavior: contain;
+  display: grid; place-items: start center;
+  max-height: 52dvh; min-height: 12rem;
+  padding: .7rem; border-radius: 10px;
+  background:
+    radial-gradient(circle, color-mix(in srgb, var(--muted) 35%, transparent) 1px, transparent 1.4px) 0 0 / 18px 18px,
+    var(--surface-2);
 }
-
-.primary-btn:disabled {
-  background: #888;
-  border-color: #888;
+.fit-box { position: relative; flex: none; box-shadow: 0 10px 34px rgb(0 0 0 / .22); }
+.render-box {
+  position: absolute; inset: 0 auto auto 0; transform-origin: top left;
+  font-family: "CustomFont", "Songti TC", "PMingLiU", serif;
+  font-size-adjust: from-font;
+  writing-mode: vertical-rl; text-orientation: mixed;
+  white-space: pre-wrap; overflow-wrap: break-word; overflow: hidden;
 }
-
-.action-row {
-  display: flex;
-  gap: 8px;
-  margin-top: 8px;
-}
-
-.action-row button {
-  flex: 1;
-  background: #fff;
-  color: #333;
-  border: 1px solid #bbb;
-}
-
-.action-row button:disabled {
-  background: #ddd;
-  color: #888;
-}
-
-.font-status {
-  font-size: 11px;
-  color: #555;
-  margin-bottom: 8px;
-}
-
-.font-loader {
-  margin-top: 4px;
-  height: 3px;
-  background: #ddd;
-  overflow: hidden;
-}
-
-.font-loader-bar {
-  height: 100%;
-  width: 30%;
-  background: #222;
-  animation: font-load 1.2s infinite ease-in-out;
-}
-
-@keyframes font-load {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(350%); }
-}
-
-.font-error { color: #a00; }
-
 .warning {
-  font-size: 12px;
-  color: #c00;
-  margin-top: 6px;
-  padding: 5px;
-  background: #fee;
-  border: 1px solid #fcc;
+  display: flex; align-items: center; gap: .7rem; flex-wrap: wrap;
+  background: var(--warn-bg); color: var(--warn-text);
+  border-radius: 10px; padding: .55rem .8rem; font-size: .92rem;
 }
-
-.status-msg {
-  font-size: 11px;
-  color: #666;
-  margin-top: 6px;
+.warning[hidden] { display: none; }
+.warning .mini-btn { border-color: currentColor; background: transparent; color: inherit; font-weight: 700; }
+.actionbar {
+  position: fixed; z-index: 40; left: 0; right: 0; bottom: 0;
+  display: flex; gap: .55rem; flex-wrap: wrap; justify-content: center;
+  padding: .65rem max(.8rem, env(safe-area-inset-right, 0px)) calc(.65rem + env(safe-area-inset-bottom, 0px)) max(.8rem, env(safe-area-inset-left, 0px));
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter: blur(10px); border-top: 1px solid var(--border);
 }
-
-.section-title {
-  font-size: 11px;
-  color: #666;
-  margin: 10px 0 3px;
-  padding-bottom: 2px;
-  border-bottom: 1px solid #ddd;
+.actionbar button {
+  flex: 1 1 7rem; max-width: 13rem; min-height: 3.1rem;
+  border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface); color: var(--text); font-weight: 600; padding: .55rem .8rem;
 }
-
-@media (min-width: 721px) {
-  .container {
-    flex-direction: row;
-    max-width: 1400px;
-    margin: 0 auto;
-  }
-  .controls {
-    flex: 0 0 280px;
-    order: 0;
-  }
-  .stage {
-    flex: 1 1 360px;
-  }
+.actionbar button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+.actionbar button:disabled { opacity: .55; cursor: wait; }
+.status { min-height: 1.5em; font-size: .9rem; color: var(--muted); margin: 0; }
+.status.error { color: var(--warn-text); }
+dialog.help {
+  max-width: min(34rem, calc(100vw - 2rem)); border: 1px solid var(--border);
+  border-radius: var(--radius); background: var(--surface); color: var(--text); padding: 1.2rem 1.4rem;
+}
+dialog.help::backdrop { background: rgb(0 0 0 / .45); }
+dialog.help h2 { margin-top: 0; }
+kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 5px; padding: 0 .35em; background: var(--surface-2); font-family: inherit; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+@media (forced-colors: active) {
+  .preset-btn[aria-pressed="true"], .actionbar button.primary { forced-color-adjust: none; }
+  .fit-box { box-shadow: none; border: 1px solid CanvasText; }
 }
 </style>
 </head>
 <body>
-<div class="container">
+<header class="topbar">
+  <h1>豎排截圖生成器</h1>
+  <span class="font-pill" id="fontPill" role="status">
+    <span id="fontStatus">草書字體載入中…</span>
+    <progress id="fontProgress" max="100" aria-label="字體載入進度"></progress>
+  </span>
+  <span class="spacer"></span>
+  <button class="ghost-btn" id="themeBtn" type="button" aria-label="切換深色／淺色模式">◐ 主題</button>
+  <button class="ghost-btn" id="helpBtn" type="button" commandfor="helpDialog" command="show-modal">說明</button>
+</header>
+
+<div class="app">
+<main class="layout">
+  <section class="stage" aria-label="預覽">
+    <div class="stage-head">
+      <h2>即時預覽</h2>
+      <span class="output-size" id="outputSize"></span>
+      <span class="spacer"></span>
+      <label class="switch-row" for="fitSwitch">適應螢幕
+        <input type="checkbox" switch id="fitSwitch" checked>
+      </label>
+    </div>
+    <div class="preview-scroll" id="previewScroll">
+      <div class="fit-box" id="fitBox"><div class="render-box" id="renderBox"></div></div>
+    </div>
+    <div class="warning" id="warningBox" hidden>
+      <span>文字超出圖像，部分內容未顯示。</span>
+      <button class="mini-btn" id="autoFitBtn" type="button">自動縮小字體</button>
+    </div>
+    <p class="status" id="statusMsg" aria-live="polite"></p>
+  </section>
+
   <div class="controls">
-    <div class="font-status" id="fontStatus">
-      字體加載中...
-      <div class="font-loader"><div class="font-loader-bar"></div></div>
+    <details class="panel" open>
+      <summary>文字</summary>
+      <div class="panel-body">
+        <div>
+          <label class="field-label" for="textInput">文字內容（改了立即預覽）</label>
+          <textarea id="textInput" rows="5" placeholder="在這裡輸入要豎排的文字…" autocomplete="off"></textarea>
+        </div>
+        <div class="text-tools">
+          <button class="mini-btn" id="sampleBtn" type="button">範例</button>
+          <button class="mini-btn" id="clearBtn" type="button">清除</button>
+          <span class="count" id="charCount"></span>
+        </div>
+        <p class="hint">換行會另起一列；英文與數字自動旋轉 90°。按 <kbd>Ctrl</kbd>+<kbd>Enter</kbd> 直接下載圖片。</p>
+      </div>
+    </details>
+
+    <details class="panel" open>
+      <summary>尺寸與輸出</summary>
+      <div class="panel-body">
+        <div>
+          <span class="field-label" id="sizeLabel">圖像尺寸</span>
+          <div class="preset-group" id="sizePresets" role="group" aria-labelledby="sizeLabel"></div>
+        </div>
+        <div class="row">
+          <div><label class="field-label" for="widthInput">寬（px）</label>
+            <input type="number" id="widthInput" min="200" max="2400" step="10" inputmode="numeric"></div>
+          <div style="flex:0 0 auto; align-self:end">
+            <button class="mini-btn" id="swapBtn" type="button" aria-label="交換寬與高" title="交換寬與高">⇄</button></div>
+          <div><label class="field-label" for="heightInput">高（px）</label>
+            <input type="number" id="heightInput" min="200" max="3600" step="10" inputmode="numeric"></div>
+        </div>
+        <div>
+          <span class="field-label" id="scaleLabel">清晰度（輸出倍率）</span>
+          <div class="preset-group" id="scalePresets" role="group" aria-labelledby="scaleLabel"></div>
+        </div>
+        <div>
+          <span class="field-label" id="formatLabel">檔案格式</span>
+          <div class="preset-group" id="formatPresets" role="group" aria-labelledby="formatLabel"></div>
+        </div>
+      </div>
+    </details>
+
+    <details class="panel" open>
+      <summary>字體與間距</summary>
+      <div class="panel-body">
+        <div>
+          <span class="field-label" id="fontFamilyLabel">字體</span>
+          <div class="preset-group" id="fontFamilyPresets" role="group" aria-labelledby="fontFamilyLabel"></div>
+        </div>
+        <div>
+          <label class="field-label" for="fontSizeRange">字體大小</label>
+          <div class="slider-row">
+            <input type="range" id="fontSizeRange" min="24" max="200" step="1">
+            <input type="number" id="fontSizeInput" min="12" max="240" step="1" aria-label="字體大小（px）">
+          </div>
+        </div>
+        <label class="switch-row" for="autoFitSwitch">
+          <input type="checkbox" switch id="autoFitSwitch">自動縮小字體，確保全部文字放得下
+        </label>
+        <div>
+          <label class="field-label" for="lineHeightRange">列距（列與列的距離）</label>
+          <div class="slider-row">
+            <input type="range" id="lineHeightRange" min="1" max="2.4" step="0.05">
+            <input type="number" id="lineHeightInput" min="1" max="4" step="0.05" aria-label="列距倍率">
+          </div>
+        </div>
+        <div>
+          <label class="field-label" for="letterSpacingRange">字距（同一列字與字的距離）</label>
+          <div class="slider-row">
+            <input type="range" id="letterSpacingRange" min="0" max="40" step="1">
+            <input type="number" id="letterSpacingInput" min="0" max="100" step="1" aria-label="字距（px）">
+          </div>
+        </div>
+        <div>
+          <label class="field-label" for="paddingRange">邊距</label>
+          <div class="slider-row">
+            <input type="range" id="paddingRange" min="0" max="200" step="4">
+            <input type="number" id="paddingInput" min="0" max="400" step="4" aria-label="邊距（px）">
+          </div>
+        </div>
+        <div>
+          <label class="field-label" for="alignSelect">文字位置（上下）</label>
+          <select id="alignSelect">
+            <option value="start">靠上</option>
+            <option value="center">置中</option>
+            <option value="end">靠下</option>
+          </select>
+        </div>
+      </div>
+    </details>
+
+    <details class="panel" open>
+      <summary>顏色</summary>
+      <div class="panel-body">
+        <div>
+          <span class="field-label" id="themeLabel">背景主題</span>
+          <div class="preset-group" id="bgPresets" role="group" aria-labelledby="themeLabel"></div>
+        </div>
+        <div class="row">
+          <div><label class="field-label" for="bgColorInput">背景色</label>
+            <input type="color" id="bgColorInput"></div>
+          <div><label class="field-label" for="fgColorInput">文字色</label>
+            <input type="color" id="fgColorInput"></div>
+        </div>
+        <label class="switch-row" for="autoContrastSwitch">
+          <input type="checkbox" switch id="autoContrastSwitch" checked>文字色自動配對（保證看得清）
+        </label>
+        <p class="hint" id="contrastHint"></p>
+      </div>
+    </details>
+
+    <div class="text-tools">
+      <button class="mini-btn" id="copyLinkBtn" type="button">複製設定連結</button>
+      <button class="mini-btn" id="resetBtn" type="button">還原預設</button>
     </div>
-
-    <label>文字內容
-      <textarea id="textInput" rows="4">春眠不覺曉，處處聞啼鳥。夜來風雨聲，花落知多少。
-Hello, world! 這是 mixed 排版 test 2026。
-Don't panic；數字 3.14 與 words 同行，標點、格式皆自然。
-（括號）「引號」《書名》— 旋轉後仍成直排韻律。</textarea>
-    </label>
-
-    <div class="section-title">圖像尺寸</div>
-    <div class="preset-group" id="sizePresets"></div>
-    <div class="row">
-      <label>寬<input type="number" id="widthInput" value="900" min="200" max="2400"></label>
-      <label>高<input type="number" id="heightInput" value="1200" min="200" max="3600"></label>
-    </div>
-
-    <div class="section-title">清晰度</div>
-    <div class="preset-group" id="scalePresets"></div>
-    <label>倍率<input type="number" id="scaleInput" value="2" min="1" max="4" step="0.5"></label>
-
-    <div class="section-title">字體大小</div>
-    <div class="preset-group" id="fontSizePresets"></div>
-    <label>大小(px)<input type="number" id="fontSizeInput" value="84" min="12" max="200"></label>
-
-    <div class="section-title">行間距（列內字距）</div>
-    <div class="preset-group" id="lineHeightPresets"></div>
-    <label>倍率<input type="number" id="lineHeightInput" value="1.0" min="1" max="4" step="0.1"></label>
-
-    <div class="section-title">字間距（列間距離）</div>
-    <div class="preset-group" id="letterSpacingPresets"></div>
-    <label>距離(px)<input type="number" id="letterSpacingInput" value="1" min="0" max="100"></label>
-
-    <div class="section-title">背景主題</div>
-    <div class="preset-group" id="bgColorPresets"></div>
-    <label>自定義顏色<input type="color" id="bgColorInput" value="#F5F0E1"></label>
-
-    <button id="renderBtn" class="primary-btn" disabled>生成預覽</button>
-
-    <div class="action-row">
-      <button id="downloadBtn" disabled>下載圖片</button>
-      <button id="copyBtn" disabled>複製圖片</button>
-    </div>
-    <div class="status-msg" id="statusMsg"></div>
+    <p class="hint">設定會自動記在本機；「複製設定連結」可把目前文字與設定分享給別人打開。</p>
   </div>
-
-  <div class="stage">
-    <h3>預覽</h3>
-    <div class="preview-wrap">
-      <div class="render-box" id="renderBox"></div>
-    </div>
-    <div id="warningBox"></div>
-  </div>
+</main>
 </div>
 
+<nav class="actionbar" aria-label="匯出">
+  <button id="downloadBtn" class="primary" type="button">⬇ 下載圖片</button>
+  <button id="copyBtn" type="button">複製圖片</button>
+  <button id="shareBtn" type="button" hidden>分享圖片</button>
+</nav>
+
+<dialog class="help" id="helpDialog" aria-labelledby="helpTitle">
+  <h2 id="helpTitle">使用說明</h2>
+  <ul>
+    <li>輸入文字或調整任何設定，預覽會<strong>立即</strong>更新，不用再按「生成」。</li>
+    <li>預覽預設「適應螢幕」整張看得見；關掉開關可看 100% 原尺寸（可捲動）。匯出永遠是完整尺寸。</li>
+    <li>文字放不下時會出現提示，可一鍵自動縮小字體，或開啟自動縮小開關。</li>
+    <li><kbd>Ctrl</kbd>+<kbd>Enter</kbd>（Mac：<kbd>⌘</kbd>+<kbd>Enter</kbd>）下載圖片。</li>
+    <li>設定自動保存在本機瀏覽器；複製設定連結可分享目前的文字與版面。</li>
+    <li>草書字體約 2.4 MB，首次載入時先以系統字體預覽，載入完成自動換上；匯出會等字體就緒。</li>
+  </ul>
+  <button class="mini-btn" type="button" commandfor="helpDialog" command="close">關閉</button>
+</dialog>
 <script>
-const fontStatus = document.getElementById('fontStatus');
-const textInput = document.getElementById('textInput');
-const widthInput = document.getElementById('widthInput');
-const heightInput = document.getElementById('heightInput');
-const scaleInput = document.getElementById('scaleInput');
-const fontSizeInput = document.getElementById('fontSizeInput');
-const lineHeightInput = document.getElementById('lineHeightInput');
-const letterSpacingInput = document.getElementById('letterSpacingInput');
-const bgColorInput = document.getElementById('bgColorInput');
-const renderBtn = document.getElementById('renderBtn');
-const downloadBtn = document.getElementById('downloadBtn');
-const copyBtn = document.getElementById('copyBtn');
-const renderBox = document.getElementById('renderBox');
-const warningBox = document.getElementById('warningBox');
-const statusMsg = document.getElementById('statusMsg');
-
-const sizePresets = [
-  { label: '1:1', w: 1080, h: 1080 },
-  { label: '4:3', w: 1080, h: 810 },
-  { label: '3:4', w: 900, h: 1200 },
-  { label: '9:16', w: 1080, h: 1920 },
-  { label: 'A4豎', w: 794, h: 1123 }
+"use strict";
+const $ = (id) => document.getElementById(id);
+const els = {
+  text: $("textInput"), width: $("widthInput"), height: $("heightInput"),
+  fontSizeRange: $("fontSizeRange"), fontSize: $("fontSizeInput"),
+  lineHeightRange: $("lineHeightRange"), lineHeight: $("lineHeightInput"),
+  letterSpacingRange: $("letterSpacingRange"), letterSpacing: $("letterSpacingInput"),
+  paddingRange: $("paddingRange"), padding: $("paddingInput"),
+  align: $("alignSelect"), bg: $("bgColorInput"), fg: $("fgColorInput"),
+  autoContrast: $("autoContrastSwitch"), autoFit: $("autoFitSwitch"), fit: $("fitSwitch"),
+  renderBox: $("renderBox"), fitBox: $("fitBox"), previewScroll: $("previewScroll"),
+  warning: $("warningBox"), status: $("statusMsg"), outputSize: $("outputSize"),
+  charCount: $("charCount"), contrastHint: $("contrastHint"),
+  download: $("downloadBtn"), copy: $("copyBtn"), share: $("shareBtn"),
+  fontPill: $("fontPill"), fontStatus: $("fontStatus"), fontProgress: $("fontProgress"),
+};
+const SAMPLE = "春眠不覺曉，處處聞啼鳥。夜來風雨聲，花落知多少。\nHello, world! 這是 mixed 排版 test 2026。\nDon't panic；數字 3.14 與 words 同行，標點、格式皆自然。\n（括號）「引號」《書名》— 旋轉後仍成直排韻律。";
+const DEFAULTS = {
+  text: SAMPLE, width: 900, height: 1200, scale: 2, format: "png",
+  fontFamily: "caoshu", fontSize: 84, lineHeight: 1.15, letterSpacing: 1,
+  padding: 72, align: "start", bg: "#f5f0e1", fg: "#1a1a1a",
+  autoContrast: true, autoFit: false,
+};
+const SIZE_PRESETS = [
+  { label: "1:1", w: 1080, h: 1080 }, { label: "4:3", w: 1080, h: 810 },
+  { label: "3:4", w: 900, h: 1200 }, { label: "9:16", w: 1080, h: 1920 },
+  { label: "A4 豎", w: 794, h: 1123 }, { label: "長圖", w: 900, h: 2400 },
 ];
-const scalePresets = [1, 1.5, 2, 3, 4];
-const fontSizePresets = [48, 64, 72, 84, 96, 120];
-const lineHeightPresets = [1.0, 1.2, 1.5, 1.8, 2.0];
-const letterSpacingPresets = [0, 1, 2, 4, 8];
-const bgColorPresets = [
-  { name: '護眼暖黃', value: '#F5F0E1', text: '#1a1a1a' },
-  { name: '白紙', value: '#FFFFFF', text: '#1a1a1a' },
-  { name: '米黃', value: '#FAF8F3', text: '#1a1a1a' },
-  { name: '黑板', value: '#1A1A1A', text: '#f0f0f0' }
+const SCALE_PRESETS = [1, 1.5, 2, 3, 4];
+const FORMAT_PRESETS = [
+  { label: "PNG", value: "png" }, { label: "JPEG", value: "jpeg" }, { label: "WebP", value: "webp" },
 ];
+const FONT_PRESETS = [
+  { label: "草書", value: "caoshu", stack: '"CustomFont", "Songti TC", "PMingLiU", serif' },
+  { label: "襯線", value: "serif", stack: '"Songti TC", "STSong", "PMingLiU", "SimSun", serif' },
+  { label: "黑體", value: "sans", stack: '"PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif' },
+];
+const BG_PRESETS = [
+  { name: "宣紙", value: "#f5f0e1" }, { name: "白紙", value: "#ffffff" },
+  { name: "米黃", value: "#faf3e3" }, { name: "竹青", value: "#e3ecdd" },
+  { name: "黛藍", value: "#22384f" }, { name: "黑板", value: "#1a1a1a" },
+];
+const STORE_KEY = "vertical-text-generator-v2";
+let state = { ...DEFAULTS };
+let renderQueued = false;
 
-function createPresetButtons(container, presets, clickHandler, isColor) {
-  container.innerHTML = '';
-  presets.forEach(p => {
-    const btn = document.createElement('button');
-    btn.className = isColor ? 'color-btn preset-btn' : 'preset-btn';
-    btn.type = 'button';
-    if (isColor) {
-      btn.title = p.name;
-      btn.style.backgroundColor = p.value;
-      btn.dataset.value = p.value;
-      btn.dataset.text = p.text;
-    } else {
-      btn.textContent = typeof p === 'object' ? p.label : p;
-      btn.dataset.value = typeof p === 'object' ? JSON.stringify(p) : p;
-    }
-    btn.addEventListener('click', () => {
-      clickHandler(btn, p);
-      updateActiveState(container, btn);
-    });
-    container.appendChild(btn);
-  });
+const clamp = (v, lo, hi, fallback) => {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : fallback;
+};
+function sanitize(s) {
+  const out = { ...DEFAULTS, ...s };
+  out.text = typeof out.text === "string" ? out.text.slice(0, 20000) : SAMPLE;
+  out.width = Math.round(clamp(out.width, 200, 2400, 900));
+  out.height = Math.round(clamp(out.height, 200, 3600, 1200));
+  out.scale = clamp(out.scale, 1, 4, 2);
+  out.fontSize = Math.round(clamp(out.fontSize, 12, 240, 84));
+  out.lineHeight = clamp(out.lineHeight, 1, 4, 1.15);
+  out.letterSpacing = Math.round(clamp(out.letterSpacing, 0, 100, 1));
+  out.padding = Math.round(clamp(out.padding, 0, 400, 72));
+  if (!FORMAT_PRESETS.some((f) => f.value === out.format)) out.format = "png";
+  if (!FONT_PRESETS.some((f) => f.value === out.fontFamily)) out.fontFamily = "caoshu";
+  if (!["start", "center", "end"].includes(out.align)) out.align = "start";
+  for (const k of ["bg", "fg"]) if (!/^#[0-9a-f]{6}$/i.test(out[k])) out[k] = DEFAULTS[k];
+  out.autoContrast = Boolean(out.autoContrast);
+  out.autoFit = Boolean(out.autoFit);
+  return out;
 }
-
-function updateActiveState(container, activeBtn) {
-  Array.from(container.children).forEach(b => b.classList.remove('active'));
-  activeBtn.classList.add('active');
-}
-
-function setSizePreset(btn, preset) {
-  widthInput.value = preset.w;
-  heightInput.value = preset.h;
-}
-
-function setScalePreset(btn, value) {
-  scaleInput.value = value;
-}
-
-function setFontSizePreset(btn, value) {
-  fontSizeInput.value = value;
-}
-
-function setLineHeightPreset(btn, value) {
-  lineHeightInput.value = value;
-}
-
-function setLetterSpacingPreset(btn, value) {
-  letterSpacingInput.value = value;
-}
-
-function setBgColorPreset(btn, preset) {
-  bgColorInput.value = preset.value;
-}
-
-function getContrastText(bgColor) {
-  const hex = bgColor.replace('#', '');
-  const r = parseInt(hex.substr(0, 2), 16) || 0;
-  const g = parseInt(hex.substr(2, 2), 16) || 0;
-  const b = parseInt(hex.substr(4, 2), 16) || 0;
-  const brightness = (r * 299 + g * 587 + b * 114) / 1000;
-  return brightness < 128 ? '#f0f0f0' : '#1a1a1a';
-}
-
-function setStatus(msg, isError) {
-  statusMsg.textContent = msg;
-  statusMsg.style.color = isError ? '#a00' : '#666';
-}
-
-function checkOverflow() {
-  warningBox.innerHTML = '';
-  const isOverflow = renderBox.scrollWidth > renderBox.clientWidth + 1 ||
-                     renderBox.scrollHeight > renderBox.clientHeight + 1;
-  if (isOverflow) {
-    warningBox.innerHTML = '<div class="warning">提示：文字超出圖像尺寸，部分內容未顯示。請增大尺寸或縮小字體。</div>';
+function loadState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
+    if (saved) state = sanitize(saved);
+  } catch { /* private mode etc. */ }
+  const q = new URLSearchParams(location.search);
+  if ([...q.keys()].length) {
+    const fromUrl = { ...state };
+    const num = (key, prop) => { if (q.has(key)) fromUrl[prop] = Number(q.get(key)); };
+    if (q.has("t")) fromUrl.text = q.get("t");
+    num("w", "width"); num("h", "height"); num("s", "scale");
+    num("fs", "fontSize"); num("lh", "lineHeight"); num("ls", "letterSpacing"); num("p", "padding");
+    if (q.has("bg")) fromUrl.bg = "#" + q.get("bg");
+    if (q.has("fg")) fromUrl.fg = "#" + q.get("fg");
+    if (q.has("ff")) fromUrl.fontFamily = q.get("ff");
+    if (q.has("fmt")) fromUrl.format = q.get("fmt");
+    if (q.has("al")) fromUrl.align = q.get("al");
+    if (q.has("ac")) fromUrl.autoContrast = q.get("ac") === "1";
+    if (q.has("af")) fromUrl.autoFit = q.get("af") === "1";
+    state = sanitize(fromUrl);
   }
 }
+function stateToQuery() {
+  const q = new URLSearchParams();
+  if (state.text.length <= 1500) q.set("t", state.text);
+  q.set("w", state.width); q.set("h", state.height); q.set("s", state.scale);
+  q.set("fs", state.fontSize); q.set("lh", state.lineHeight);
+  q.set("ls", state.letterSpacing); q.set("p", state.padding);
+  q.set("bg", state.bg.slice(1)); q.set("fg", state.fg.slice(1));
+  q.set("ff", state.fontFamily); q.set("fmt", state.format); q.set("al", state.align);
+  q.set("ac", state.autoContrast ? "1" : "0"); q.set("af", state.autoFit ? "1" : "0");
+  return q.toString();
+}
+let saveTimer = 0;
+function persist() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch { /* ignore */ }
+  }, 250);
+}
 
-function updateRenderBox() {
-  const width = parseInt(widthInput.value, 10) || 900;
-  const height = parseInt(heightInput.value, 10) || 1200;
-  const fontSize = parseInt(fontSizeInput.value, 10) || 84;
-  const lineHeight = parseFloat(lineHeightInput.value) || 1.0;
-  const letterSpacing = parseInt(letterSpacingInput.value, 10) || 1;
-  const bgColor = bgColorInput.value || '#F5F0E1';
-  const textColor = getContrastText(bgColor);
+function luminance(hex) {
+  const c = [1, 3, 5].map((i) => {
+    const v = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+function contrastRatio(a, b) {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+function effectiveFg() {
+  if (!state.autoContrast) return state.fg;
+  return contrastRatio(state.bg, "#1a1a1a") >= contrastRatio(state.bg, "#f5f0e1")
+    ? "#1a1a1a" : "#f5f0e1";
+}
 
-  renderBox.style.setProperty('--box-width', width + 'px');
-  renderBox.style.setProperty('--box-height', height + 'px');
-  renderBox.style.setProperty('--font-size', fontSize + 'px');
-  renderBox.style.setProperty('--line-height', lineHeight);
-  renderBox.style.setProperty('--letter-spacing', letterSpacing + 'px');
-  renderBox.style.setProperty('--bg-color', bgColor);
-  renderBox.style.setProperty('--text-color', textColor);
-  renderBox.textContent = textInput.value;
-
-  downloadBtn.disabled = false;
-  copyBtn.disabled = false;
-  setStatus('');
-
-  requestAnimationFrame(() => {
-    requestAnimationFrame(checkOverflow);
+function makePresets(container, items, { label, isActive, onPick, swatch } = {}) {
+  container.replaceChildren();
+  for (const item of items) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = swatch ? "swatch-btn" : "preset-btn";
+    btn.setAttribute("aria-pressed", String(Boolean(isActive(item))));
+    btn.dataset.key = JSON.stringify(item.value ?? item);
+    if (swatch) {
+      const dot = document.createElement("span");
+      dot.className = "dot"; dot.style.background = item.value;
+      btn.append(dot, document.createTextNode(item.name));
+    } else {
+      btn.textContent = label(item);
+    }
+    btn.addEventListener("click", () => { onPick(item); syncControls(); queueRender(); });
+    container.append(btn);
+  }
+}
+function refreshPressed(container, isActive, items) {
+  [...container.children].forEach((btn, i) =>
+    btn.setAttribute("aria-pressed", String(Boolean(isActive(items[i])))));
+}
+function buildPresets() {
+  makePresets($("sizePresets"), SIZE_PRESETS, {
+    label: (p) => p.label,
+    isActive: (p) => p.w === state.width && p.h === state.height,
+    onPick: (p) => { state.width = p.w; state.height = p.h; },
+  });
+  makePresets($("scalePresets"), SCALE_PRESETS, {
+    label: (p) => p + "×", isActive: (p) => p === state.scale,
+    onPick: (p) => { state.scale = p; },
+  });
+  makePresets($("formatPresets"), FORMAT_PRESETS, {
+    label: (p) => p.label, isActive: (p) => p.value === state.format,
+    onPick: (p) => { state.format = p.value; },
+  });
+  makePresets($("fontFamilyPresets"), FONT_PRESETS, {
+    label: (p) => p.label, isActive: (p) => p.value === state.fontFamily,
+    onPick: (p) => { state.fontFamily = p.value; },
+  });
+  makePresets($("bgPresets"), BG_PRESETS, {
+    swatch: true, isActive: (p) => p.value === state.bg.toLowerCase(),
+    onPick: (p) => { state.bg = p.value; },
   });
 }
-
-function dataUrlToBlob(dataUrl) {
-  return fetch(dataUrl).then(res => res.blob());
+function syncControls() {
+  els.text.value = state.text;
+  els.width.value = state.width; els.height.value = state.height;
+  els.fontSizeRange.value = Math.min(200, Math.max(24, state.fontSize));
+  els.fontSize.value = state.fontSize;
+  els.lineHeightRange.value = Math.min(2.4, state.lineHeight);
+  els.lineHeight.value = state.lineHeight;
+  els.letterSpacingRange.value = Math.min(40, state.letterSpacing);
+  els.letterSpacing.value = state.letterSpacing;
+  els.paddingRange.value = Math.min(200, state.padding);
+  els.padding.value = state.padding;
+  els.align.value = state.align;
+  els.bg.value = state.bg; els.fg.value = effectiveFg();
+  els.fg.disabled = state.autoContrast;
+  els.autoContrast.checked = state.autoContrast;
+  els.autoFit.checked = state.autoFit;
+  refreshPressed($("sizePresets"), (p) => p.w === state.width && p.h === state.height, SIZE_PRESETS);
+  refreshPressed($("scalePresets"), (p) => p === state.scale, SCALE_PRESETS);
+  refreshPressed($("formatPresets"), (p) => p.value === state.format, FORMAT_PRESETS);
+  refreshPressed($("fontFamilyPresets"), (p) => p.value === state.fontFamily, FONT_PRESETS);
+  refreshPressed($("bgPresets"), (p) => p.value === state.bg.toLowerCase(), BG_PRESETS);
+}
+</script>
+<script>
+"use strict";
+function isOverflowing() {
+  const b = els.renderBox;
+  return b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1;
+}
+function applyBox() {
+  const b = els.renderBox;
+  const font = FONT_PRESETS.find((f) => f.value === state.fontFamily) || FONT_PRESETS[0];
+  b.style.width = state.width + "px";
+  b.style.height = state.height + "px";
+  b.style.padding = state.padding + "px";
+  b.style.fontFamily = font.stack;
+  b.style.fontSize = state.fontSize + "px";
+  b.style.lineHeight = String(state.lineHeight);
+  b.style.letterSpacing = state.letterSpacing + "px";
+  b.style.background = state.bg;
+  b.style.color = effectiveFg();
+  b.style.textAlign = state.align;
+  if (b.textContent !== state.text) b.textContent = state.text;
+}
+function fitPreview() {
+  const availW = Math.max(200, els.previewScroll.clientWidth - 24);
+  const availH = Math.max(200, els.previewScroll.clientHeight - 24);
+  const scale = els.fit.checked
+    ? Math.min(1, availW / state.width, availH / state.height)
+    : 1;
+  els.fitBox.style.width = Math.round(state.width * scale) + "px";
+  els.fitBox.style.height = Math.round(state.height * scale) + "px";
+  els.renderBox.style.transform = scale === 1 ? "none" : `scale(${scale})`;
+}
+function autoFitFontSize() {
+  applyBox();
+  if (!isOverflowing()) return true;
+  let lo = 12, hi = state.fontSize, best = null;
+  while (lo <= hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    els.renderBox.style.fontSize = mid + "px";
+    if (isOverflowing()) hi = mid - 1;
+    else { best = mid; lo = mid + 1; }
+  }
+  if (best !== null && best !== state.fontSize) {
+    state.fontSize = best;
+    els.fontSize.value = best;
+    els.fontSizeRange.value = Math.min(200, Math.max(24, best));
+    setStatus(`字體已自動縮小至 ${best}px，全部文字放得下。`);
+  }
+  applyBox();
+  return !isOverflowing();
+}
+function render() {
+  renderQueued = false;
+  state = sanitize(state);
+  applyBox();
+  if (state.autoFit) autoFitFontSize();
+  fitPreview();
+  els.warning.hidden = !isOverflowing();
+  els.outputSize.textContent =
+    `輸出 ${Math.round(state.width * state.scale)} × ${Math.round(state.height * state.scale)} px · ${state.format.toUpperCase()}`;
+  const chars = [...state.text.replace(/\s/g, "")].length;
+  els.charCount.textContent = `${chars} 字`;
+  const ratio = contrastRatio(state.bg, effectiveFg());
+  els.contrastHint.textContent = state.autoContrast
+    ? `文字色已自動配對，對比度 ${ratio.toFixed(1)} : 1。`
+    : ratio >= 4.5
+      ? `目前對比度 ${ratio.toFixed(1)} : 1，清晰易讀。`
+      : `目前對比度只有 ${ratio.toFixed(1)} : 1，可能看不清，建議換色或開啟自動配對。`;
+  persist();
+}
+function queueRender() {
+  if (renderQueued) return;
+  renderQueued = true;
+  requestAnimationFrame(render);
+}
+function setStatus(msg, isError = false) {
+  els.status.textContent = msg;
+  els.status.classList.toggle("error", isError);
 }
 
-function formatTimestamp() {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  const h = String(now.getHours()).padStart(2, '0');
-  const min = String(now.getMinutes()).padStart(2, '0');
-  const s = String(now.getSeconds()).padStart(2, '0');
-  return y + m + d + '-' + h + min + s;
+/* ---- font loading: non-blocking, real progress, export waits for it ---- */
+const fontReady = (async () => {
+  try {
+    const res = await fetch("caoshu.woff2");
+    if (!res.ok || !res.body) throw new Error("font fetch failed");
+    const total = Number(res.headers.get("content-length")) || 2358428;
+    const reader = res.body.getReader();
+    let loaded = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      loaded += value.length;
+      const pct = Math.min(100, Math.round((loaded / total) * 100));
+      els.fontProgress.value = pct;
+      els.fontStatus.textContent = `草書字體載入中… ${pct}%`;
+    }
+    await document.fonts.load('84px "CustomFont"');
+    els.fontStatus.textContent = "草書字體已就緒";
+  } catch {
+    try { await document.fonts.load('84px "CustomFont"'); } catch { /* fallback font */ }
+    els.fontStatus.textContent = document.fonts.check('84px "CustomFont"')
+      ? "草書字體已就緒" : "草書字體載入失敗，已改用系統字體";
+  }
+  els.fontPill.classList.add("ready");
+  queueRender();
+})();
+
+/* ---- export ---- */
+function timestamp() {
+  const d = new Date(), p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
 }
-
-function generateImage() {
-  const bgColor = bgColorInput.value || '#F5F0E1';
-  const scale = parseFloat(scaleInput.value) || 2;
-  setStatus('正在生成圖片...');
-  downloadBtn.disabled = true;
-  copyBtn.disabled = true;
-
-  return htmlToImage.toPng(renderBox, {
-    pixelRatio: scale,
-    backgroundColor: bgColor,
-    cacheBust: true
-  }).then(dataUrl => {
-    downloadBtn.disabled = false;
-    copyBtn.disabled = false;
-    setStatus('');
-    return dataUrl;
-  }).catch(err => {
-    downloadBtn.disabled = false;
-    copyBtn.disabled = false;
-    setStatus('生成失敗：' + (err.message || err), true);
-    throw err;
+async function renderBlob(format = state.format) {
+  if (typeof htmlToImage === "undefined") throw new Error("匯出元件尚未載入，請稍候再試。");
+  if (state.fontFamily === "caoshu") await fontReady;
+  render();
+  const canvas = await htmlToImage.toCanvas(els.renderBox, {
+    width: state.width, height: state.height,
+    pixelRatio: state.scale, backgroundColor: state.bg,
+    style: { transform: "none", margin: "0" },
   });
+  const mime = { png: "image/png", jpeg: "image/jpeg", webp: "image/webp" }[format];
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, mime, 0.92));
+  if (!blob) throw new Error("瀏覽器不支援此格式，請改用 PNG。");
+  return blob;
 }
-
-function downloadImage() {
-  generateImage().then(dataUrl => {
-    const filename = 'vertical-text-' + formatTimestamp() + '.png';
-    const link = document.createElement('a');
-    link.href = dataUrl;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  });
+let exporting = false;
+async function withExport(label, fn) {
+  if (exporting) return;
+  exporting = true;
+  for (const b of [els.download, els.copy, els.share]) b.disabled = true;
+  setStatus(label);
+  try {
+    if (navigator.scheduler?.yield) await navigator.scheduler.yield();
+    await fn();
+  } catch (err) {
+    setStatus("失敗：" + (err?.message || err), true);
+  } finally {
+    exporting = false;
+    for (const b of [els.download, els.copy, els.share]) b.disabled = false;
+  }
 }
-
-function copyImage() {
-  if (!navigator.clipboard || typeof ClipboardItem === 'undefined') {
-    setStatus('當前瀏覽器不支持複製圖片到剪貼板', true);
+function downloadBlob(blob, format) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `vertical-text-${timestamp()}.${format === "jpeg" ? "jpg" : format}`;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+els.download.addEventListener("click", () =>
+  withExport("正在生成圖片…", async () => {
+    downloadBlob(await renderBlob(), state.format);
+    setStatus("圖片已下載。");
+  }));
+els.copy.addEventListener("click", () => {
+  if (!navigator.clipboard || typeof ClipboardItem === "undefined") {
+    setStatus("此瀏覽器不支援複製圖片，請改用下載。", true);
     return;
   }
-
-  generateImage().then(dataUrl => {
-    return dataUrlToBlob(dataUrl).then(blob => {
-      return navigator.clipboard.write([
-        new ClipboardItem({ 'image/png': blob })
-      ]);
-    });
-  }).then(() => {
-    setStatus('已複製到剪貼板');
-  }).catch(err => {
-    setStatus('複製失敗：' + (err.message || err), true);
+  withExport("正在生成圖片…", async () => {
+    // Clipboard images must be PNG; pass a promise so Safari keeps the user gesture.
+    await navigator.clipboard.write([
+      new ClipboardItem({ "image/png": renderBlob("png") }),
+    ]);
+    setStatus("圖片已複製到剪貼板，可直接貼上。");
   });
-}
-
-// 初始化預設按鈕
-createPresetButtons(document.getElementById('sizePresets'), sizePresets, setSizePreset, false);
-createPresetButtons(document.getElementById('scalePresets'), scalePresets, setScalePreset, false);
-createPresetButtons(document.getElementById('fontSizePresets'), fontSizePresets, setFontSizePreset, false);
-createPresetButtons(document.getElementById('lineHeightPresets'), lineHeightPresets, setLineHeightPreset, false);
-createPresetButtons(document.getElementById('letterSpacingPresets'), letterSpacingPresets, setLetterSpacingPreset, false);
-createPresetButtons(document.getElementById('bgColorPresets'), bgColorPresets, setBgColorPreset, true);
-
-bgColorInput.addEventListener('input', () => {
-  document.querySelectorAll('#bgColorPresets .color-btn').forEach(b => b.classList.remove('active'));
 });
+if (navigator.canShare && navigator.share) els.share.hidden = false;
+els.share.addEventListener("click", () =>
+  withExport("正在生成圖片…", async () => {
+    const blob = await renderBlob();
+    const ext = state.format === "jpeg" ? "jpg" : state.format;
+    const file = new File([blob], `vertical-text-${timestamp()}.${ext}`, { type: blob.type });
+    if (!navigator.canShare({ files: [file] })) throw new Error("此裝置不支援分享圖片，請改用下載。");
+    await navigator.share({ files: [file], title: "豎排文字" });
+    setStatus("已開啟分享。");
+  }));
 
-function loadFontAndInit() {
-  document.fonts.load('24px CustomFont').then(() => {
-    fontStatus.innerHTML = '字體已加載';
-    renderBtn.disabled = false;
-    updateRenderBox();
-  }).catch(err => {
-    const msg = (err && err.message) ? err.message : String(err);
-    fontStatus.innerHTML = '<span class="font-error">字體加載失敗：' + msg + '，已改用系統字體。</span>';
-    renderBtn.disabled = false;
-    updateRenderBox();
-  });
+/* ---- controls: everything is live ---- */
+els.text.addEventListener("input", () => { state.text = els.text.value; queueRender(); });
+const bindNumber = (input, prop) =>
+  input.addEventListener("input", () => { state[prop] = Number(input.value); queueRender(); });
+bindNumber(els.width, "width"); bindNumber(els.height, "height");
+const bindPair = (range, number, prop) => {
+  range.addEventListener("input", () => { state[prop] = Number(range.value); number.value = range.value; queueRender(); });
+  number.addEventListener("input", () => { state[prop] = Number(number.value); range.value = number.value; queueRender(); });
+};
+bindPair(els.fontSizeRange, els.fontSize, "fontSize");
+bindPair(els.lineHeightRange, els.lineHeight, "lineHeight");
+bindPair(els.letterSpacingRange, els.letterSpacing, "letterSpacing");
+bindPair(els.paddingRange, els.padding, "padding");
+els.align.addEventListener("change", () => { state.align = els.align.value; queueRender(); });
+els.bg.addEventListener("input", () => {
+  state.bg = els.bg.value;
+  refreshPressed($("bgPresets"), (p) => p.value === state.bg.toLowerCase(), BG_PRESETS);
+  queueRender();
+});
+els.fg.addEventListener("input", () => { state.fg = els.fg.value; queueRender(); });
+els.autoContrast.addEventListener("change", () => {
+  state.autoContrast = els.autoContrast.checked;
+  els.fg.disabled = state.autoContrast;
+  els.fg.value = effectiveFg();
+  queueRender();
+});
+els.autoFit.addEventListener("change", () => { state.autoFit = els.autoFit.checked; queueRender(); });
+els.fit.addEventListener("change", queueRender);
+$("swapBtn").addEventListener("click", () => {
+  [state.width, state.height] = [state.height, state.width];
+  syncControls(); queueRender();
+});
+$("sampleBtn").addEventListener("click", () => { state.text = SAMPLE; els.text.value = SAMPLE; queueRender(); els.text.focus(); });
+$("clearBtn").addEventListener("click", () => { state.text = ""; els.text.value = ""; queueRender(); els.text.focus(); });
+$("autoFitBtn").addEventListener("click", () => { autoFitFontSize(); queueRender(); });
+$("resetBtn").addEventListener("click", () => {
+  state = { ...DEFAULTS };
+  history.replaceState(null, "", location.pathname);
+  syncControls(); queueRender();
+  setStatus("已還原預設設定。");
+});
+$("copyLinkBtn").addEventListener("click", async () => {
+  const url = `${location.origin}${location.pathname}?${stateToQuery()}`;
+  history.replaceState(null, "", url);
+  try {
+    await navigator.clipboard.writeText(url);
+    setStatus(state.text.length > 1500
+      ? "連結已複製（文字太長，未包含在連結內）。"
+      : "設定連結已複製，別人打開就是目前的文字與版面。");
+  } catch {
+    setStatus("複製失敗，連結已顯示在網址列，可手動複製。", true);
+  }
+});
+document.addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+    e.preventDefault();
+    els.download.click();
+  }
+});
+new ResizeObserver(queueRender).observe(els.previewScroll);
+
+/* ---- theme + help ---- */
+const THEME_KEY = "vertical-text-theme";
+function applyTheme(t) {
+  if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+  else delete document.documentElement.dataset.theme;
+  $("themeBtn").textContent = t === "dark" ? "☾ 深色" : t === "light" ? "☀ 淺色" : "◐ 主題";
+}
+let theme = "auto";
+try { theme = localStorage.getItem(THEME_KEY) || "auto"; } catch { /* ignore */ }
+applyTheme(theme);
+$("themeBtn").addEventListener("click", () => {
+  theme = theme === "auto" ? "dark" : theme === "dark" ? "light" : "auto";
+  applyTheme(theme);
+  try { localStorage.setItem(THEME_KEY, theme); } catch { /* ignore */ }
+});
+if (!("command" in HTMLButtonElement.prototype)) {
+  $("helpBtn").addEventListener("click", () => $("helpDialog").showModal());
+  document.querySelector('[command="close"]').addEventListener("click", () => $("helpDialog").close());
 }
 
-loadFontAndInit();
-
-renderBtn.addEventListener('click', updateRenderBox);
-downloadBtn.addEventListener('click', downloadImage);
-copyBtn.addEventListener('click', copyImage);
+loadState();
+buildPresets();
+syncControls();
+render();
 </script>
 </body>
 </html>
