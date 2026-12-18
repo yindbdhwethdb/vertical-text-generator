@@ -757,21 +757,37 @@ function setStatus(msg, isError = false) {
 }
 
 /* ---- font loading: non-blocking, real progress, export waits for it ---- */
+/* The fetched font bytes are kept and turned into a ready-made @font-face
+   embed for export. html-to-image's own preferredFontFormat path is buggy:
+   its shared global regex keeps lastIndex between calls, so every second
+   export embeds an @font-face with no src at all and the image silently
+   falls back to a system font. Passing fontEmbedCSS bypasses that code. */
+let caoshuEmbedCSS = null;
 const fontReady = (async () => {
   try {
     const res = await fetch("caoshu.woff2");
     if (!res.ok || !res.body) throw new Error("font fetch failed");
     const total = Number(res.headers.get("content-length")) || 2358428;
     const reader = res.body.getReader();
+    const chunks = [];
     let loaded = 0;
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
+      chunks.push(value);
       loaded += value.length;
       const pct = Math.min(100, Math.round((loaded / total) * 100));
       els.fontProgress.value = pct;
       els.fontStatus.textContent = `草書字體載入中… ${pct}%`;
     }
+    const bytes = new Uint8Array(loaded);
+    let offset = 0;
+    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
+    let binary = "";
+    for (let i = 0; i < bytes.length; i += 0x8000)
+      binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    caoshuEmbedCSS = '@font-face{font-family:"CustomFont";src:url(data:application/font-woff;base64,'
+      + btoa(binary) + ') format("woff2");}';
     await document.fonts.load('84px "CustomFont"');
     els.fontStatus.textContent = "草書字體已就緒";
   } catch {
@@ -788,20 +804,33 @@ function timestamp() {
   const d = new Date(), p = (n) => String(n).padStart(2, "0");
   return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
 }
+let exportWarmed = false;
 async function renderBlob(format = state.format) {
   if (typeof htmlToImage === "undefined") throw new Error("匯出元件尚未載入，請稍候再試。");
   if (state.fontFamily === "caoshu") await fontReady;
   render();
   els.renderBox.classList.add("exporting");
   els.renderBox.removeAttribute("contenteditable");
-  let canvas;
-  try {
-    canvas = await htmlToImage.toCanvas(els.renderBox, {
+  const toCanvas = () => htmlToImage.toCanvas(els.renderBox, {
     width: state.width, height: state.height,
     pixelRatio: state.scale, backgroundColor: state.bg,
-    preferredFontFormat: "woff2",
-      style: { transform: "none", margin: "0" },
-    });
+    ...(state.fontFamily === "caoshu" && caoshuEmbedCSS
+      ? { fontEmbedCSS: caoshuEmbedCSS } : {}),
+    style: { transform: "none", margin: "0" },
+  });
+  let canvas;
+  try {
+    /* First cursive export of the session renders twice and keeps the
+       second: some browsers rasterise the SVG snapshot before the
+       embedded font inside it has decoded, so the first image comes
+       out in a fallback font even though the preview is correct.
+       A plain delay before generating does not help — the race is
+       inside the snapshot, and the throwaway render warms it up. */
+    if (state.fontFamily === "caoshu" && !exportWarmed) {
+      exportWarmed = true;
+      try { await toCanvas(); } catch { /* the real render below reports errors */ }
+    }
+    canvas = await toCanvas();
   } finally {
     els.renderBox.classList.remove("exporting");
     els.renderBox.setAttribute("contenteditable", "plaintext-only");
